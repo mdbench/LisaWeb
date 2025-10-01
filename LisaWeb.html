@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LisaWeb</title>
+    <!-- Third-party libraries -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --accent: #3498db;
+            --text: #ecf0f1;
+            --border: #7f8c8d;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        
+        .panel {
+            background: rgba(25, 25, 35, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            max-width: 1200px;
+            margin: 0 auto;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 90vh;
+        }
+        
+        header {
+            background: var(--primary);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        
+        .logo img{
+          width: 50px;
+          height: 50px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+        }
+        
+        button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: 500;
+        }
+        
+        button:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:disabled {
+            background: #7f8c8d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        main {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        .sidebar {
+            width: 250px;
+            background: rgba(30, 30, 40, 0.7);
+            border-right: 1px solid var(--border);
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .file-list {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 15px;
+            align-content: flex-start;
+        }
+        
+        .file-item {
+            background: rgba(40, 40, 50, 0.6);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+        }
+        
+        .file-item:hover {
+            background: rgba(52, 152, 219, 0.2);
+            border-color: var(--accent);
+            transform: translateY(-3px);
+        }
+        
+        .file-icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: var(--accent);
+        }
+        
+        .file-name {
+            font-size: 0.9rem;
+            word-break: break-word;
+        }
+        
+        .folder-path {
+            margin-top: 5px;
+            font-size: 0.8rem;
+            color: #bdc3c7;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .status-bar {
+            background: var(--secondary);
+            padding: 10px 20px;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+            border-top: 1px solid var(--border);
+        }
+        
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            height: 100%;
+            padding: 20px;
+            color: #95a5a6;
+        }
+        
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            color: var(--accent);
+        }
+        
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--primary);
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s ease;
+        }
+        
+        .notification.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="panel">
+        <header>
+            <div class="logo">
+                <img src="LisaWeb.jpg" alt="LisaWeb">
+                <h1>LisaWeb</h1>
+            </div>
+            <div class="controls">
+                <button id="selectFolderBtn">
+                    <i class="fas fa-folder-plus"></i> Select Folder
+                </button>
+                <button id="refreshBtn" disabled>
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </div>
+        </header>
+        
+        <main>
+            <div class="sidebar">
+                <h3><i class="fas fa-history"></i> Recent Folders</h3>
+                <ul id="recentFolders"></ul>
+            </div>
+            
+            <div class="file-list" id="fileList">
+                <div class="empty-state">
+                    <i class="fas fa-cloud-download-alt"></i>
+                    <h2>No Files Loaded</h2>
+                    <p>Select a folder to begin browsing your files</p>
+                </div>
+            </div>
+        </main>
+        
+        <div class="status-bar">
+            <div id="status">Ready</div>
+            <div id="fileCount">0 files</div>
+        </div>
+    </div>
+    
+    <div class="notification" id="notification">Operation completed!</div>
+
+    <script>
+        // Initialize AOS animations
+        AOS.init({
+            duration: 600,
+            easing: 'ease-out-quad',
+            once: true
+        });
+        
+        // DOM elements
+        const selectFolderBtn = document.getElementById('selectFolderBtn');
+        const refreshBtn = document.getElementById('refreshBtn');
+        const fileList = document.getElementById('fileList');
+        const statusEl = document.getElementById('status');
+        const fileCountEl = document.getElementById('fileCount');
+        const notification = document.getElementById('notification');
+        const recentFoldersEl = document.getElementById('recentFolders');
+        
+        // Database setup
+        let db;
+        const DB_NAME = 'FileExplorerDB';
+        const STORE_NAME = 'files';
+        const RECENT_STORE = 'recentFolders';
+        
+        // File system access
+        let directoryHandle;
+        
+        // Initialize database
+        async function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, 1);
+                
+                request.onupgradeneeded = (event) => {
+                    db = event.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        const store = db.createObjectStore(STORE_NAME, { keyPath: 'path' });
+                        store.createIndex('name', 'name', { unique: false });
+                    }
+                    if (!db.objectStoreNames.contains(RECENT_STORE)) {
+                        db.createObjectStore(RECENT_STORE, { keyPath: 'handle' });
+                    }
+                };
+                
+                request.onsuccess = (event) => {
+                    db = event.target.result;
+                    resolve();
+                };
+                
+                request.onerror = (event) => {
+                    reject(`Database error: ${event.target.error}`);
+                };
+            });
+        }
+        
+        // Show notification
+        function showNotification(message) {
+            notification.textContent = message;
+            notification.classList.add('show');
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Update status
+        function updateStatus(message) {
+            statusEl.textContent = message;
+        }
+        
+        // Get file icon based on extension
+        function getFileIcon(extension) {
+            const icons = {
+                'pdf': 'file-pdf',
+                'doc': 'file-word',
+                'docx': 'file-word',
+                'xls': 'file-excel',
+                'xlsx': 'file-excel',
+                'ppt': 'file-powerpoint',
+                'pptx': 'file-powerpoint',
+                'jpg': 'file-image',
+                'jpeg': 'file-image',
+                'png': 'file-image',
+                'gif': 'file-image',
+                'mp3': 'file-audio',
+                'wav': 'file-audio',
+                'mp4': 'file-video',
+                'mov': 'file-video',
+                'txt': 'file-alt',
+                'zip': 'file-archive',
+                'js': 'file-code',
+                'html': 'file-code',
+                'css': 'file-code'
+            };
+            return icons[extension] || 'file';
+        }
+        
+        // Process directory
+        async function processDirectory(handle, path = '') {
+            const files = [];
+            const directories = [];
+            
+            for await (const entry of handle.values()) {
+                const entryPath = path ? `${path}/${entry.name}` : entry.name;
+                
+                if (entry.kind === 'file') {
+                    files.push({
+                        name: entry.name,
+                        path: entryPath,
+                        handle: entry,
+                        kind: 'file',
+                        extension: entry.name.split('.').pop().toLowerCase()
+                    });
+                } else if (entry.kind === 'directory') {
+                    directories.push(entry);
+                    files.push({
+                        name: entry.name,
+                        path: entryPath,
+                        handle: entry,
+                        kind: 'directory',
+                        extension: 'folder'
+                    });
+                }
+            }
+            
+            // Process subdirectories recursively
+            for (const dir of directories) {
+                const subFiles = await processDirectory(dir, path ? `${path}/${dir.name}` : dir.name);
+                files.push(...subFiles);
+            }
+            
+            return files;
+        }
+        
+        // Save files to IndexedDB
+        async function saveFilesToDB(files) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([STORE_NAME], 'readwrite');
+                const store = transaction.objectStore(STORE_NAME);
+                
+                // Clear existing files
+                store.clear();
+                
+                // Add new files
+                files.forEach(file => {
+                    store.put(file);
+                });
+                
+                transaction.oncomplete = () => resolve(files.length);
+                transaction.onerror = (event) => reject(event.target.error);
+            });
+        }
+        
+        // Save recent folder
+        async function saveRecentFolder(handle) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([RECENT_STORE], 'readwrite');
+                const store = transaction.objectStore(RECENT_STORE);
+                
+                store.put({
+                    handle: handle.name,
+                    name: handle.name,
+                    timestamp: Date.now()
+                });
+                
+                transaction.oncomplete = resolve;
+                transaction.onerror = (event) => reject(event.target.error);
+            });
+        }
+        
+        // Load recent folders
+        async function loadRecentFolders() {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([RECENT_STORE], 'readonly');
+                const store = transaction.objectStore(RECENT_STORE);
+                const request = store.getAll();
+                
+                request.onsuccess = (event) => resolve(event.target.result);
+                request.onerror = (event) => reject(event.target.error);
+            });
+        }
+        
+        // Display recent folders
+        async function displayRecentFolders() {
+            recentFoldersEl.innerHTML = '';
+            const folders = await loadRecentFolders();
+            
+            folders.sort((a, b) => b.timestamp - a.timestamp).slice(0, 5).forEach(folder => {
+                const li = document.createElement('li');
+                li.innerHTML = `<i class="fas fa-folder"></i> ${folder.name}`;
+                li.style.cursor = 'pointer';
+                li.style.marginTop = '5px';
+                li.addEventListener('click', () => selectFolderByName(folder.name));
+                recentFoldersEl.appendChild(li);
+            });
+        }
+        
+        // Select folder by name (placeholder - actual implementation requires persistent handles)
+        async function selectFolderByName(name) {
+            showNotification(`Cannot restore folder "${name}" in this demo. Actual implementation requires persistent handles.`);
+        }
+        
+        // Display files
+        function displayFiles(files) {
+            fileList.innerHTML = '';
+            
+            if (files.length === 0) {
+                fileList.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-folder-open"></i>
+                        <h2>Folder is Empty</h2>
+                        <p>No files found in selected directory</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            files.forEach(file => {
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+                fileItem.setAttribute('data-aos', 'fade-up');
+                
+                const iconName = file.kind === 'directory' ? 'folder' : getFileIcon(file.extension);
+                
+                fileItem.innerHTML = `
+                    <div class="file-icon">
+                        <i class="fas fa-${iconName}"></i>
+                    </div>
+                    <div class="file-name">${file.name}</div>
+                    <div class="folder-path">${file.path.split('/').slice(0, -1).join('/') || '/'}</div>
+                `;
+                
+                fileItem.addEventListener('click', async () => {
+                    if (file.kind === 'directory') {
+                        updateStatus(`Opening directory: ${file.name}`);
+                        directoryHandle = file.handle;
+                        await loadFolderContents();
+                    } else {
+                        try {
+                            updateStatus(`Opening file: ${file.name}`);
+                            const fileHandle = await directoryHandle.getFileHandle(file.name);
+                            const fileData = await fileHandle.getFile();
+                            
+                            // Create object URL and open in new tab
+                            const url = URL.createObjectURL(fileData);
+                            window.open(url, '_blank');
+                            
+                            showNotification(`Opened file: ${file.name}`);
+                        } catch (error) {
+                            console.error('Error opening file:', error);
+                            showNotification(`Error opening file: ${file.name}`);
+                        }
+                    }
+                });
+                
+                fileList.appendChild(fileItem);
+            });
+        }
+        
+        // Load folder contents
+        async function loadFolderContents() {
+            if (!directoryHandle) return;
+            
+            try {
+                updateStatus(`Scanning directory: ${directoryHandle.name}...`);
+                refreshBtn.disabled = true;
+                
+                const files = await processDirectory(directoryHandle);
+                await saveFilesToDB(files);
+                displayFiles(files);
+                
+                fileCountEl.textContent = `${files.length} files`;
+                showNotification(`Loaded ${files.length} files from ${directoryHandle.name}`);
+                refreshBtn.disabled = false;
+                updateStatus(`Loaded: ${directoryHandle.name}`);
+                
+                // Save to recent folders
+                await saveRecentFolder(directoryHandle);
+                await displayRecentFolders();
+            } catch (error) {
+                console.error('Error loading folder:', error);
+                showNotification('Error loading folder contents');
+                updateStatus('Error loading folder');
+            }
+        }
+        
+        // Initialize application
+        async function initApp() {
+            await initDB();
+            await displayRecentFolders();
+            
+            // Event listeners
+            selectFolderBtn.addEventListener('click', async () => {
+                try {
+                    // Request directory access
+                    directoryHandle = await window.showDirectoryPicker();
+                    await loadFolderContents();
+                } catch (error) {
+                    if (error.name !== 'AbortError') {
+                        console.error('Directory selection error:', error);
+                        showNotification('Folder selection canceled');
+                    }
+                }
+            });
+            
+            refreshBtn.addEventListener('click', async () => {
+                if (directoryHandle) {
+                    await loadFolderContents();
+                }
+            });
+            
+            // Load files on startup if we have directoryHandle permission
+            try {
+                const handles = await navigator.storage.getDirectory();
+                if (handles) {
+                    directoryHandle = handles;
+                    await loadFolderContents();
+                }
+            } catch (error) {
+                console.log('No persistent directory handle on startup');
+            }
+        }
+        
+        // Start the application
+        initApp();
+    </script>
+</body>
+</html>
