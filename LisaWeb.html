@@ -1,572 +1,2652 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LisaWeb</title>
-    <!-- Third-party libraries -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
-    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <title>LisaWeb — Local Filesystem Admin Explorer</title>
     <style>
-        :root {
-            --primary: #2c3e50;
-            --secondary: #34495e;
-            --accent: #3498db;
-            --text: #ecf0f1;
-            --border: #7f8c8d;
+        /* ==========================================================================
+           THEME TOKENS (Retro Macintosh Grid, Cyan Apple, Warm Beige & Obsidian)
+           ========================================================================== */
+        :root,
+        [data-theme="light"] {
+            --bg-app: #f3f5f8;
+            --bg-sidebar: #ffffff;
+            --bg-surface: #ffffff;
+            --bg-subtle: #e9eef4;
+            --bg-input: #f8fafc;
+            --bg-hover: #e1effa;
+            --border: #cfd8e3;
+            --border-strong: #94a9c0;
+            --text-primary: #0f1924;
+            --text-secondary: #3f5368;
+            --text-muted: #687c91;
+            --accent-cyan: #0095d9;
+            --accent-cyan-hover: #0077b3;
+            --accent-cyan-soft: rgba(0, 149, 217, 0.12);
+            --accent-beige: #d8c292;
+            --accent-beige-bg: #f5edd9;
+            --accent-beige-text: #5c4922;
+            --danger: #c62828;
+            --danger-soft: rgba(198, 40, 40, 0.12);
+            --success: #1b7a43;
+            --success-soft: rgba(27, 122, 67, 0.12);
+            --shadow: 0 4px 16px rgba(15, 25, 36, 0.06);
         }
-        
+
+        [data-theme="dark"] {
+            --bg-app: #0a0c0f;
+            --bg-sidebar: #11151a;
+            --bg-surface: #151a21;
+            --bg-subtle: #1c232d;
+            --bg-input: #0e1217;
+            --bg-hover: #1e2d3d;
+            --border: #273240;
+            --border-strong: #374c63;
+            --text-primary: #f0f4f8;
+            --text-secondary: #b0c0d0;
+            --text-muted: #7c8fa3;
+            --accent-cyan: #14a8f0;
+            --accent-cyan-hover: #3bb9f7;
+            --accent-cyan-soft: rgba(20, 168, 240, 0.16);
+            --accent-beige: #f0d7a0;
+            --accent-beige-bg: rgba(240, 215, 160, 0.14);
+            --accent-beige-text: #f0d7a0;
+            --danger: #ef5350;
+            --danger-soft: rgba(239, 83, 80, 0.16);
+            --success: #4ade80;
+            --success-soft: rgba(74, 222, 128, 0.14);
+            --shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+        }
+
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
         }
-        
+
+        html,
         body {
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-            color: var(--text);
-            min-height: 100vh;
-            padding: 20px;
-            overflow-x: hidden;
-        }
-        
-        .panel {
-            background: rgba(25, 25, 35, 0.8);
-            backdrop-filter: blur(10px);
-            border-radius: 12px;
-            border: 1px solid var(--border);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-            max-width: 1200px;
-            margin: 0 auto;
+            height: 100%;
             overflow: hidden;
+        }
+
+        body {
+            background-color: var(--bg-app);
+            color: var(--text-primary);
             display: flex;
             flex-direction: column;
-            height: 90vh;
+            transition: background-color 0.2s ease, color 0.2s ease;
         }
-        
-        header {
-            background: var(--primary);
-            padding: 15px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+
+        /* ==========================================================================
+           TOP ADMIN HEADER
+           ========================================================================== */
+        .topbar {
+            background: var(--bg-sidebar);
             border-bottom: 1px solid var(--border);
+            padding: 10px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-shrink: 0;
+            z-index: 100;
+            box-shadow: var(--shadow);
+            flex-wrap: wrap;
         }
-        
-        .logo {
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-logo {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            border: 2px solid var(--accent-cyan);
+            flex-shrink: 0;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+        }
+
+        .brand-text h1 {
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .brand-pill {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--accent-beige-bg);
+            color: var(--accent-beige-text);
+            border: 1px solid var(--accent-beige);
+            font-weight: 700;
+        }
+
+        .brand-text p {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        .topbar-actions {
             display: flex;
             align-items: center;
             gap: 10px;
-            font-size: 1.5rem;
-            font-weight: 600;
+            flex-wrap: wrap;
         }
-        
-        .logo img{
-          width: 50px;
-          height: 50px;
-        }
-        
-        .controls {
-            display: flex;
-            gap: 15px;
-        }
-        
-        button {
-            background: var(--accent);
-            color: white;
-            border: none;
-            padding: 8px 15px;
-            border-radius: 5px;
+
+        /* ==========================================================================
+           BUTTONS & CONTROLS
+           ========================================================================== */
+        .btn {
+            padding: 8px 14px;
+            border-radius: 7px;
+            border: 1px solid transparent;
+            font-size: 0.84rem;
+            font-weight: 700;
             cursor: pointer;
-            transition: all 0.3s ease;
-            display: flex;
+            display: inline-flex;
             align-items: center;
-            gap: 5px;
-            font-weight: 500;
+            justify-content: center;
+            gap: 6px;
+            transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+            user-select: none;
         }
-        
-        button:hover {
-            background: #2980b9;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-        }
-        
-        button:disabled {
-            background: #7f8c8d;
+
+        .btn:disabled {
+            opacity: 0.48;
             cursor: not-allowed;
-            transform: none;
-            box-shadow: none;
         }
-        
-        main {
-            display: flex;
-            flex: 1;
+
+        .btn-primary {
+            background: var(--accent-cyan);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--accent-cyan-hover);
+        }
+
+        .btn-secondary {
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+            border-color: var(--border-strong);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: var(--bg-hover);
+            border-color: var(--accent-cyan);
+        }
+
+        .btn-danger {
+            background: var(--danger-soft);
+            color: var(--danger);
+            border-color: var(--danger);
+            padding: 4px 8px;
+            font-size: 0.74rem;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: var(--danger);
+            color: #ffffff;
+        }
+
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 0.78rem;
+        }
+
+        .input-control {
+            width: 100%;
+            padding: 8px 11px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            outline: none;
+        }
+
+        .input-control:focus {
+            border-color: var(--accent-cyan);
+        }
+
+        /* ==========================================================================
+           UNIFIED ADMIN SHELL (FULL-HEIGHT SIDEBAR + VIEWPORT-CLAMPED WORKSPACE)
+           ========================================================================== */
+        .admin-shell {
+            display: grid;
+            grid-template-columns: 325px minmax(0, 1fr);
+            flex: 1 1 auto;
+            min-height: 0;
             overflow: hidden;
         }
-        
+
+        @media (max-width: 960px) {
+            html,
+            body {
+                height: auto;
+                overflow: auto;
+            }
+            .admin-shell {
+                grid-template-columns: 1fr;
+                overflow: visible;
+            }
+        }
+
         .sidebar {
-            width: 250px;
-            background: rgba(30, 30, 40, 0.7);
+            background: var(--bg-sidebar);
             border-right: 1px solid var(--border);
-            padding: 20px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            height: 100%;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .panel-section {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .panel-section.stretch-bottom {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section-heading {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--text-primary);
+            background: var(--accent-cyan-soft);
+            border-left: 3px solid var(--accent-cyan);
+            padding: 5px 9px;
+            border-radius: 4px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .root-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 210px;
             overflow-y: auto;
         }
-        
-        .file-list {
-            flex: 1;
-            padding: 20px;
-            overflow-y: auto;
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-            gap: 15px;
-            align-content: flex-start;
-        }
-        
-        .file-item {
-            background: rgba(40, 40, 50, 0.6);
+
+        .root-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
             border-radius: 8px;
-            padding: 15px;
-            text-align: center;
+            padding: 10px 12px;
             cursor: pointer;
-            transition: all 0.2s ease;
-            border: 1px solid transparent;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
         }
-        
-        .file-item:hover {
-            background: rgba(52, 152, 219, 0.2);
-            border-color: var(--accent);
-            transform: translateY(-3px);
+
+        .root-card:hover {
+            border-color: var(--accent-cyan);
+            background: var(--bg-hover);
         }
-        
-        .file-icon {
-            font-size: 2.5rem;
-            margin-bottom: 10px;
-            color: var(--accent);
+
+        .root-card.active {
+            border-color: var(--accent-cyan);
+            box-shadow: inset 3px 0 0 var(--accent-cyan);
+            background: var(--accent-cyan-soft);
         }
-        
-        .file-name {
-            font-size: 0.9rem;
-            word-break: break-word;
+
+        .root-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
         }
-        
-        .folder-path {
-            margin-top: 5px;
-            font-size: 0.8rem;
-            color: #bdc3c7;
+
+        .root-card-title {
+            font-weight: 700;
+            font-size: 0.88rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
-        
-        .status-bar {
-            background: var(--secondary);
-            padding: 10px 20px;
-            font-size: 0.9rem;
+
+        .root-card-meta {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
             display: flex;
             justify-content: space-between;
-            border-top: 1px solid var(--border);
+            align-items: center;
         }
-        
-        .empty-state {
+
+        .perm-badge {
+            font-size: 0.68rem;
+            padding: 1px 6px;
+            border-radius: 999px;
+            font-weight: 700;
+        }
+
+        .perm-granted {
+            background: var(--success-soft);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        .perm-prompt {
+            background: var(--accent-beige-bg);
+            color: var(--accent-beige-text);
+            border: 1px solid var(--accent-beige);
+        }
+
+        .recent-files-list {
+            flex: 1 1 auto;
             display: flex;
             flex-direction: column;
-            justify-content: center;
+            gap: 7px;
+            overflow-y: auto;
+            min-height: 0;
+        }
+
+        .recent-file-item {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 8px 10px;
+            font-size: 0.8rem;
+            color: var(--text-primary);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .recent-file-item:hover {
+            border-color: var(--accent-cyan);
+            background: var(--bg-hover);
+        }
+
+        .recent-file-sub {
+            font-size: 0.71rem;
+            color: var(--text-muted);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .schedule-meta {
+            font-size: 0.73rem;
+            color: var(--text-muted);
+            line-height: 1.35;
+            flex-shrink: 0;
+        }
+
+        /* ==========================================================================
+           PROGRESS BANNER FOR CHUNKED SCANNING & LOADING
+           ========================================================================== */
+        .progress-panel {
+            background: var(--bg-surface);
+            border: 1px solid var(--accent-cyan);
+            border-radius: 10px;
+            padding: 10px 16px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            flex-shrink: 0;
+        }
+
+        .progress-panel.hidden {
+            display: none !important;
+        }
+
+        .progress-top {
+            display: flex;
+            justify-content: space-between;
             align-items: center;
-            text-align: center;
+            gap: 12px;
+            font-size: 0.84rem;
+            font-weight: 700;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 9px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
             height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-beige));
+            transition: width 0.12s ease-out;
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.76rem;
+            color: var(--text-secondary);
+        }
+
+        /* ==========================================================================
+           MAIN WORKSPACE & HEIGHT-CLAMPED EXPLORER CARD
+           ========================================================================== */
+        .workspace {
+            padding: 16px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            height: 100%;
+            min-height: 0;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .explorer-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            flex: 1 1 auto;
+            height: 100%;
+            max-height: 100%;
+            min-height: 0;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .nav-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 12px;
+        }
+
+        .breadcrumb-bar {
+            flex: 1 1 260px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 5px 10px;
+            min-height: 34px;
+            font-size: 0.83rem;
+        }
+
+        .crumb-btn {
+            background: transparent;
+            border: none;
+            color: var(--accent-cyan);
+            font-weight: 700;
+            cursor: pointer;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-size: 0.83rem;
+        }
+
+        .crumb-btn:hover {
+            background: var(--accent-cyan-soft);
+        }
+
+        .crumb-btn.current {
+            color: var(--text-primary);
+            cursor: default;
+        }
+
+        .crumb-sep {
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .filter-toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+            align-items: center;
+        }
+
+        .filter-toolbar .search-box {
+            flex: 1 1 220px;
+        }
+
+        .filter-toolbar select {
+            width: auto;
+            min-width: 155px;
+        }
+
+        /* Tag Badges */
+        .tag-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            justify-content: center;
+        }
+
+        .tag-chip {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: var(--accent-beige-bg);
+            color: var(--accent-beige-text);
+            border: 1px solid var(--accent-beige);
+            white-space: nowrap;
+        }
+
+        /* Scrollable Grid View inside Explorer Card */
+        .file-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+            gap: 14px;
+            align-content: flex-start;
+            overflow-y: auto;
+            flex: 1 1 auto;
+            min-height: 0;
+            padding: 2px;
+        }
+
+        .file-tile {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 14px 12px;
+            text-align: center;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 7px;
+            transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+            user-select: none;
+        }
+
+        .file-tile:hover {
+            border-color: var(--accent-cyan);
+            background: var(--bg-hover);
+            transform: translateY(-2px);
+        }
+
+        .file-tile-icon {
+            width: 42px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .file-tile-name {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            word-break: break-word;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .file-tile-meta {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Scrollable Details Table View inside Explorer Card */
+        .table-scroll {
+            width: 100%;
+            overflow: auto;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+
+        table.details-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.84rem;
+        }
+
+        table.details-table thead th {
+            position: sticky;
+            top: 0;
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+            font-weight: 700;
+            text-align: left;
+            padding: 10px 14px;
+            border-bottom: 2px solid var(--accent-cyan);
+            white-space: nowrap;
+            z-index: 2;
+        }
+
+        table.details-table tbody tr {
+            cursor: pointer;
+        }
+
+        table.details-table tbody td {
+            padding: 9px 14px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        table.details-table tbody tr:hover {
+            background: var(--bg-hover);
+        }
+
+        table.details-table tbody tr:hover td {
+            color: var(--text-primary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 18px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* ==========================================================================
+           CUSTOM RIGHT-CLICK CONTEXT MENU & TAG MODAL
+           ========================================================================== */
+        .context-menu {
+            position: fixed;
+            z-index: 2000;
+            min-width: 215px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .context-menu.hidden {
+            display: none !important;
+        }
+
+        .context-menu-header {
+            padding: 5px 10px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 3px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 240px;
+        }
+
+        .context-menu-item {
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            padding: 7px 10px;
+            border-radius: 5px;
+            font-size: 0.83rem;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .context-menu-item:hover {
+            background: var(--accent-cyan);
+            color: #ffffff;
+        }
+
+        .context-menu-sep {
+            height: 1px;
+            background: var(--border);
+            margin: 4px 0;
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 8, 12, 0.82);
+            z-index: 2200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             padding: 20px;
-            color: #95a5a6;
+            backdrop-filter: blur(3px);
         }
-        
-        .empty-state i {
-            font-size: 4rem;
-            margin-bottom: 20px;
-            color: var(--accent);
+
+        .modal-backdrop.hidden {
+            display: none !important;
         }
-        
-        .notification {
+
+        .modal-dialog {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-strong);
+            border-top: 3px solid var(--accent-cyan);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 440px;
+            padding: 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .modal-dialog h3 {
+            font-size: 1.04rem;
+            color: var(--text-primary);
+        }
+
+        .modal-dialog p {
+            font-size: 0.83rem;
+            color: var(--text-secondary);
+        }
+
+        .tag-editor-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            min-height: 28px;
+        }
+
+        .removable-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            background: var(--accent-beige-bg);
+            color: var(--accent-beige-text);
+            border: 1px solid var(--accent-beige);
+        }
+
+        .removable-tag button {
+            background: transparent;
+            border: none;
+            color: inherit;
+            cursor: pointer;
+            font-weight: 800;
+            padding: 0 2px;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        /* ==========================================================================
+           BUILT-IN QUICK PREVIEW MODAL
+           ========================================================================== */
+        .preview-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 8, 12, 0.82);
+            z-index: 1500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            backdrop-filter: blur(3px);
+        }
+
+        .preview-overlay.hidden {
+            display: none !important;
+        }
+
+        .preview-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-strong);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 960px;
+            height: 82vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+        }
+
+        .preview-header {
+            background: var(--bg-sidebar);
+            border-bottom: 1px solid var(--border);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .preview-header strong {
+            font-size: 0.94rem;
+            color: var(--text-primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .preview-content-stage {
+            flex: 1;
+            overflow: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-app);
+            padding: 16px;
+        }
+
+        .preview-content-stage img,
+        .preview-content-stage video {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 6px;
+        }
+
+        .preview-content-stage iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #ffffff;
+            border-radius: 6px;
+        }
+
+        .preview-content-stage pre {
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            padding: 16px;
+            border-radius: 6px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.86rem;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-word;
+            align-self: stretch;
+        }
+
+        /* Toast Notifications */
+        .toast-container {
             position: fixed;
             bottom: 20px;
             right: 20px;
-            background: var(--primary);
-            padding: 15px 25px;
-            border-radius: 8px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
-            transform: translateY(100px);
-            opacity: 0;
-            transition: all 0.4s ease;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
         }
-        
-        .notification.show {
-            transform: translateY(0);
-            opacity: 1;
+
+        .toast {
+            padding: 11px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #ffffff;
+            background: var(--accent-cyan);
+            border: 1px solid var(--accent-beige);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+            animation: fadeSlide 0.2s ease;
+        }
+
+        .toast.error {
+            background: var(--danger);
+        }
+
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hidden {
+            display: none !important;
         }
     </style>
 </head>
 <body>
-    <div class="panel">
-        <header>
-            <div class="logo">
-                <img src="LisaWeb.jpg" alt="LisaWeb">
-                <h1>LisaWeb</h1>
+    <!-- Unified Top Admin Bar -->
+    <header class="topbar">
+        <div class="brand">
+            <svg class="brand-logo" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="LisaWeb Logo">
+                <rect width="120" height="120" fill="#07080a"/>
+                <g stroke="#f4f6f8" stroke-width="1.8">
+                    <line x1="12" y1="0" x2="12" y2="120"/>
+                    <line x1="24" y1="0" x2="24" y2="120"/>
+                    <line x1="36" y1="0" x2="36" y2="120"/>
+                    <line x1="48" y1="0" x2="48" y2="120"/>
+                    <line x1="60" y1="0" x2="60" y2="120"/>
+                    <line x1="72" y1="0" x2="72" y2="120"/>
+                    <line x1="84" y1="0" x2="84" y2="120"/>
+                    <line x1="96" y1="0" x2="96" y2="120"/>
+                    <line x1="108" y1="0" x2="108" y2="120"/>
+                    <line x1="0" y1="12" x2="120" y2="12"/>
+                    <line x1="0" y1="24" x2="120" y2="24"/>
+                    <line x1="0" y1="36" x2="120" y2="36"/>
+                    <line x1="0" y1="48" x2="120" y2="48"/>
+                    <line x1="0" y1="60" x2="120" y2="60"/>
+                    <line x1="0" y1="72" x2="120" y2="72"/>
+                    <line x1="0" y1="84" x2="120" y2="84"/>
+                    <line x1="0" y1="96" x2="120" y2="96"/>
+                    <line x1="0" y1="108" x2="120" y2="108"/>
+                </g>
+                <path d="M27,24 Q27,18 33,18 L56,18 Q61,18 63,23 L66,32 L85,32 Q90,32 90,38 L90,98 Q90,104 84,104 L34,104 Q28,104 28,98 Z" fill="#ffffff" stroke="#07080a" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M62,45 C61,38 58,33 55,30 C57,28 60,29 63,34 C66,24 75,19 86,20 C84,31 76,38 65,38 C64,41 64,43 64,45 Z" fill="#f3dcb0" stroke="#07080a" stroke-width="2.6" stroke-linejoin="round"/>
+                <path d="M65,36 Q73,30 81,24" fill="none" stroke="#07080a" stroke-width="1.6" stroke-linecap="round"/>
+                <path d="M62,45 C52,39 34,39 28,56 C22,74 30,101 47,108 C54,111 58,108 62,108 C66,108 70,111 77,108 C94,101 102,74 96,56 C90,39 72,39 62,45 Z" fill="#0ea5e9" stroke="#07080a" stroke-width="3.2" stroke-linejoin="round"/>
+                <path d="M40,51 C34,55 32,64 34,71 C36,74 40,72 41,67 C42,61 44,56 46,53 C46,50 43,49 40,51 Z" fill="#ffffff"/>
+                <path d="M76,50 C81,51 85,55 86,60 C83,62 79,61 76,58 C74,55 74,51 76,50 Z" fill="#ffffff"/>
+                <path d="M88,55 C94,68 90,93 74,103 C67,107 58,106 50,104 C62,104 74,100 81,88 C87,77 88,64 88,55 Z" fill="#07080a"/>
+            </svg>
+
+            <div class="brand-text">
+                <h1>LisaWeb <span class="brand-pill">FS Handle Admin</span></h1>
+                <p>Chunked Local Directory Explorer, Tags &amp; IndexedDB Handle Registry</p>
             </div>
-            <div class="controls">
-                <button id="selectFolderBtn">
-                    <i class="fas fa-folder-plus"></i> Select Folder
-                </button>
-                <button id="refreshBtn" disabled>
-                    <i class="fas fa-sync-alt"></i> Refresh
-                </button>
+        </div>
+
+        <div class="topbar-actions">
+            <button type="button" class="btn btn-primary" id="selectFolderBtn">+ Mount Folder</button>
+            <button type="button" class="btn btn-secondary" id="refreshBtn" disabled>Rescan Root</button>
+            <button type="button" class="btn btn-secondary" id="themeToggleBtn" aria-label="Toggle Light and Dark Theme">
+                <span id="themeIcon">☀</span>
+                <span id="themeLabel">Light Mode</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Unified Admin Shell -->
+    <div class="admin-shell">
+        <!-- Left Sidebar: Persistent Root Handles & Top 5 Recent Files -->
+        <aside class="sidebar">
+            <div class="panel-section">
+                <div class="section-heading">
+                    <span>1. Mounted Root Handles</span>
+                    <span id="rootCountBadge">0</span>
+                </div>
+                <div class="root-list" id="rootFoldersList">
+                    <div class="empty-state" style="padding:16px 8px;">No folders mounted yet. Click "+ Mount Folder" above.</div>
+                </div>
+                <div class="schedule-meta" id="sevenDayScheduleStatus">7-day auto-rescan: checking schedule...</div>
             </div>
-        </header>
-        
-        <main>
-            <div class="sidebar">
-                <h3><i class="fas fa-history"></i> Recent Folders</h3>
-                <ul id="recentFolders"></ul>
-            </div>
-            
-            <div class="file-list" id="fileList">
-                <div class="empty-state">
-                    <i class="fas fa-cloud-download-alt"></i>
-                    <h2>No Files Loaded</h2>
-                    <p>Select a folder to begin browsing your files</p>
+
+            <div class="panel-section stretch-bottom">
+                <div class="section-heading">
+                    <span>2. Recent Files</span>
+                    <span id="recentFilesCountBadge">0 / 5</span>
+                </div>
+                <div class="recent-files-list" id="recentFilesList">
+                    <div class="empty-state" style="padding:18px 8px;">Recently opened files (up to 5) appear here.</div>
                 </div>
             </div>
+        </aside>
+
+        <!-- Right Unified Explorer Workspace -->
+        <main class="workspace">
+            <!-- Fluid Total-Lot Progress Bar -->
+            <section id="progressPanel" class="progress-panel hidden" aria-live="polite">
+                <div class="progress-top">
+                    <span id="progressTitle">Loading handles...</span>
+                    <span id="progressPercent">0%</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-meta">
+                    <span id="progressDetail">Processing handle batch...</span>
+                    <span id="progressCount">0 / 0</span>
+                </div>
+            </section>
+
+            <!-- Unified Folder Navigation & Height-Clamped File Explorer Card -->
+            <section class="explorer-card">
+                <div class="nav-toolbar">
+                    <button type="button" class="btn btn-secondary btn-sm" id="navBackBtn" disabled title="Go Back in Navigation History">&larr; Back</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="navUpBtn" disabled title="Go Up to Parent Folder">&uarr; Up</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="navRootBtn" disabled title="Jump to Topmost Root Folder">Root</button>
+
+                    <div class="breadcrumb-bar" id="breadcrumbBar" aria-label="Folder Breadcrumb Path">
+                        <span style="color:var(--text-muted);">No active directory</span>
+                    </div>
+
+                    <button type="button" class="btn btn-secondary btn-sm" id="viewModeToggleBtn" title="Switch between Grid and Details Table">View: Grid</button>
+                </div>
+
+                <div class="filter-toolbar">
+                    <input type="text" id="explorerSearchInput" class="input-control search-box" placeholder="Search files, folders, or tags...">
+                    <select id="searchScopeSelect" class="input-control" aria-label="Search Scope">
+                        <option value="current">Current Folder Only</option>
+                        <option value="global">All Indexed Roots &amp; Subfolders</option>
+                    </select>
+                    <select id="kindFilterSelect" class="input-control" aria-label="Filter by Item Type">
+                        <option value="all">All Items</option>
+                        <option value="directory">Folders Only</option>
+                        <option value="file">Files Only</option>
+                    </select>
+                    <select id="tagFilterSelect" class="input-control" aria-label="Filter by Tag">
+                        <option value="__all__">All Tags</option>
+                        <option value="__untagged__">Untagged Items</option>
+                    </select>
+                </div>
+
+                <!-- Grid Container -->
+                <div class="file-grid" id="fileGridContainer">
+                    <div class="empty-state" style="grid-column:1 / -1;">
+                        <strong>No Directory Selected</strong>
+                        <span>Click <strong>+ Mount Folder</strong> in the top bar or select a mounted folder in the sidebar to grant permission and browse.</span>
+                    </div>
+                </div>
+
+                <!-- Details Table Container -->
+                <div class="table-scroll hidden" id="fileTableContainer">
+                    <table class="details-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Kind</th>
+                                <th>Tags</th>
+                                <th>Relative Path</th>
+                                <th>Root</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fileDetailsBody"></tbody>
+                    </table>
+                </div>
+            </section>
         </main>
-        
-        <div class="status-bar">
-            <div id="status">Ready</div>
-            <div id="fileCount">0 files</div>
+    </div>
+
+    <!-- Custom Right-Click Context Menu -->
+    <div id="contextMenu" class="context-menu hidden" role="menu">
+        <div class="context-menu-header" id="contextMenuHeader">item.txt</div>
+        <button type="button" class="context-menu-item" id="ctxOpenNewTabBtn">
+            <span>Open in New Tab</span>
+            <span style="opacity:0.7; font-size:0.74rem;">&#8599;</span>
+        </button>
+        <button type="button" class="context-menu-item" id="ctxPreviewBtn">
+            <span>Quick Preview</span>
+            <span style="opacity:0.7; font-size:0.74rem;">Modal</span>
+        </button>
+        <button type="button" class="context-menu-item" id="ctxDownloadBtn">
+            <span>Download Copy</span>
+            <span style="opacity:0.7; font-size:0.74rem;">&darr;</span>
+        </button>
+        <div class="context-menu-sep"></div>
+        <button type="button" class="context-menu-item" id="ctxTagsBtn">
+            <span>Manage Tags...</span>
+            <span style="opacity:0.7; font-size:0.74rem;">#</span>
+        </button>
+        <button type="button" class="context-menu-item" id="ctxCopyPathBtn">
+            <span>Copy Relative Path</span>
+        </button>
+    </div>
+
+    <!-- Tag Editor Modal -->
+    <div id="tagModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Manage Item Tags">
+        <div class="modal-dialog">
+            <h3>Manage Tags</h3>
+            <p id="tagModalSubtitle">Add or remove tags for this item.</p>
+            <div class="tag-editor-chips" id="tagModalChips"></div>
+            <div style="display:flex; gap:8px;">
+                <input type="text" id="newTagInput" class="input-control" placeholder="Add tag (e.g., archive, priority, dataset)">
+                <button type="button" class="btn btn-secondary btn-sm" id="addTagBtn">Add</button>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="cancelTagBtn">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveTagBtn">Save Tags</button>
+            </div>
         </div>
     </div>
-    
-    <div class="notification" id="notification">Operation completed!</div>
+
+    <!-- Built-In Quick Preview Modal -->
+    <div id="previewOverlay" class="preview-overlay hidden" role="dialog" aria-modal="true" aria-label="File Quick Preview">
+        <div class="preview-card">
+            <div class="preview-header">
+                <strong id="previewTitle">File Preview</strong>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn btn-primary btn-sm" id="previewOpenTabBtn">Open in New Tab &#8599;</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="previewCloseBtn">Close</button>
+                </div>
+            </div>
+            <div class="preview-content-stage" id="previewStage"></div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
 
     <script>
-        // Initialize AOS animations
-        AOS.init({
-            duration: 600,
-            easing: 'ease-out-quad',
-            once: true
-        });
-        
-        // DOM elements
-        const selectFolderBtn = document.getElementById('selectFolderBtn');
-        const refreshBtn = document.getElementById('refreshBtn');
-        const fileList = document.getElementById('fileList');
-        const statusEl = document.getElementById('status');
-        const fileCountEl = document.getElementById('fileCount');
-        const notification = document.getElementById('notification');
-        const recentFoldersEl = document.getElementById('recentFolders');
-        
-        // Database setup
-        let db;
-        const DB_NAME = 'FileExplorerDB';
-        const STORE_NAME = 'files';
-        const RECENT_STORE = 'recentFolders';
-        
-        // File system access
-        let directoryHandle;
-        
-        // Initialize database
-        async function initDB() {
-            return new Promise((resolve, reject) => {
-                const request = indexedDB.open(DB_NAME, 1);
-                
-                request.onupgradeneeded = (event) => {
-                    db = event.target.result;
-                    if (!db.objectStoreNames.contains(STORE_NAME)) {
-                        const store = db.createObjectStore(STORE_NAME, { keyPath: 'path' });
-                        store.createIndex('name', 'name', { unique: false });
-                    }
-                    if (!db.objectStoreNames.contains(RECENT_STORE)) {
-                        db.createObjectStore(RECENT_STORE, { keyPath: 'handle' });
-                    }
-                };
-                
-                request.onsuccess = (event) => {
-                    db = event.target.result;
-                    resolve();
-                };
-                
-                request.onerror = (event) => {
-                    reject(`Database error: ${event.target.error}`);
-                };
-            });
-        }
-        
-        // Show notification
-        function showNotification(message) {
-            notification.textContent = message;
-            notification.classList.add('show');
-            setTimeout(() => {
-                notification.classList.remove('show');
-            }, 3000);
-        }
-        
-        // Update status
-        function updateStatus(message) {
-            statusEl.textContent = message;
-        }
-        
-        // Get file icon based on extension
-        function getFileIcon(extension) {
-            const icons = {
-                'pdf': 'file-pdf',
-                'doc': 'file-word',
-                'docx': 'file-word',
-                'xls': 'file-excel',
-                'xlsx': 'file-excel',
-                'ppt': 'file-powerpoint',
-                'pptx': 'file-powerpoint',
-                'jpg': 'file-image',
-                'jpeg': 'file-image',
-                'png': 'file-image',
-                'gif': 'file-image',
-                'mp3': 'file-audio',
-                'wav': 'file-audio',
-                'mp4': 'file-video',
-                'mov': 'file-video',
-                'txt': 'file-alt',
-                'zip': 'file-archive',
-                'js': 'file-code',
-                'html': 'file-code',
-                'css': 'file-code'
-            };
-            return icons[extension] || 'file';
-        }
-        
-        // Process directory
-        async function processDirectory(handle, path = '') {
-            const files = [];
-            const directories = [];
-            
-            for await (const entry of handle.values()) {
-                const entryPath = path ? `${path}/${entry.name}` : entry.name;
-                
-                if (entry.kind === 'file') {
-                    files.push({
-                        name: entry.name,
-                        path: entryPath,
-                        handle: entry,
-                        kind: 'file',
-                        extension: entry.name.split('.').pop().toLowerCase()
-                    });
-                } else if (entry.kind === 'directory') {
-                    directories.push(entry);
-                    files.push({
-                        name: entry.name,
-                        path: entryPath,
-                        handle: entry,
-                        kind: 'directory',
-                        extension: 'folder'
-                    });
-                }
+        /* ==========================================================================
+           1. THEME PERSISTENCE, 7-DAY SCHEDULE & INDEXEDDB REGISTRY
+           ========================================================================== */
+        const THEME_KEY = 'lisaweb_theme_v1';
+        const SEVEN_DAY_SCAN_KEY = 'lisaweb_last_7day_scan_v1';
+        const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+        const DB_NAME = 'LisaWebExplorerDB';
+        const DB_VERSION = 4;
+        const ROOTS_STORE = 'rootHandles';
+        const ENTRIES_STORE = 'indexedEntries';
+        const TAGS_STORE = 'itemTags';
+        const RECENT_STORE = 'recentFiles';
+
+        const MAX_RECENT_FILES = 5;
+        const SCAN_CHUNK_SIZE = 150;
+        const IDB_WRITE_CHUNK_SIZE = 250;
+        const IDB_READ_CHUNK_SIZE = 400;
+
+        const state = {
+            db: null,
+            roots: [],
+            allEntries: [],
+            entryByKey: new Map(),
+            tagsByKey: new Map(),
+            recentFiles: [],
+            activeRootId: null,
+            currentPath: '',
+            navHistory: [],
+            viewMode: 'grid',
+            contextTarget: null,
+            tagEditingEntry: null,
+            tagDraftList: [],
+            activePreviewUrl: null,
+            isBusy: false
+        };
+
+        function applyTheme(theme) {
+            const normalized = theme === 'light' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', normalized);
+            localStorage.setItem(THEME_KEY, normalized);
+
+            const iconEl = document.getElementById('themeIcon');
+            const labelEl = document.getElementById('themeLabel');
+            if (normalized === 'dark') {
+                iconEl.textContent = '☀';
+                labelEl.textContent = 'Light Mode';
+            } else {
+                iconEl.textContent = '☾';
+                labelEl.textContent = 'Dark Mode';
             }
-            
-            // Process subdirectories recursively
-            for (const dir of directories) {
-                const subFiles = await processDirectory(dir, path ? `${path}/${dir.name}` : dir.name);
-                files.push(...subFiles);
-            }
-            
-            return files;
         }
-        
-        // Save files to IndexedDB
-        async function saveFilesToDB(files) {
-            return new Promise((resolve, reject) => {
-                const transaction = db.transaction([STORE_NAME], 'readwrite');
-                const store = transaction.objectStore(STORE_NAME);
-                
-                // Clear existing files
-                store.clear();
-                
-                // Add new files
-                files.forEach(file => {
-                    store.put(file);
-                });
-                
-                transaction.oncomplete = () => resolve(files.length);
-                transaction.onerror = (event) => reject(event.target.error);
-            });
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
         }
-        
-        // Save recent folder
-        async function saveRecentFolder(handle) {
-            return new Promise((resolve, reject) => {
-                const transaction = db.transaction([RECENT_STORE], 'readwrite');
-                const store = transaction.objectStore(RECENT_STORE);
-                
-                store.put({
-                    handle: handle.name,
-                    name: handle.name,
-                    timestamp: Date.now()
-                });
-                
-                transaction.oncomplete = resolve;
-                transaction.onerror = (event) => reject(event.target.error);
-            });
+
+        function formatBytes(bytes) {
+            if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+            const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const idx = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+            const val = bytes / Math.pow(1024, idx);
+            return `${idx === 0 ? val : val.toFixed(1)} ${units[idx]}`;
         }
-        
-        // Load recent folders
-        async function loadRecentFolders() {
-            return new Promise((resolve, reject) => {
-                const transaction = db.transaction([RECENT_STORE], 'readonly');
-                const store = transaction.objectStore(RECENT_STORE);
-                const request = store.getAll();
-                
-                request.onsuccess = (event) => resolve(event.target.result);
-                request.onerror = (event) => reject(event.target.error);
-            });
+
+        function showToast(message, isError = false) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'toast' + (isError ? ' error' : '');
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3400);
         }
-        
-        // Display recent folders
-        async function displayRecentFolders() {
-            recentFoldersEl.innerHTML = '';
-            const folders = await loadRecentFolders();
-            
-            folders.sort((a, b) => b.timestamp - a.timestamp).slice(0, 5).forEach(folder => {
-                const li = document.createElement('li');
-                li.innerHTML = `<i class="fas fa-folder"></i> ${folder.name}`;
-                li.style.cursor = 'pointer';
-                li.style.marginTop = '5px';
-                li.addEventListener('click', () => selectFolderByName(folder.name));
-                recentFoldersEl.appendChild(li);
-            });
+
+        function yieldToEventLoop() {
+            return new Promise(resolve => setTimeout(resolve, 0));
         }
-        
-        // Select folder by name (placeholder - actual implementation requires persistent handles)
-        async function selectFolderByName(name) {
-            showNotification(`Cannot restore folder "${name}" in this demo. Actual implementation requires persistent handles.`);
-        }
-        
-        // Display files
-        function displayFiles(files) {
-            fileList.innerHTML = '';
-            
-            if (files.length === 0) {
-                fileList.innerHTML = `
-                    <div class="empty-state">
-                        <i class="fas fa-folder-open"></i>
-                        <h2>Folder is Empty</h2>
-                        <p>No files found in selected directory</p>
-                    </div>
-                `;
+
+        function setProgress(visible, title = '', percent = 0, detail = '', countText = '') {
+            const panel = document.getElementById('progressPanel');
+            if (!visible) {
+                panel.classList.add('hidden');
                 return;
             }
-            
-            files.forEach(file => {
-                const fileItem = document.createElement('div');
-                fileItem.className = 'file-item';
-                fileItem.setAttribute('data-aos', 'fade-up');
-                
-                const iconName = file.kind === 'directory' ? 'folder' : getFileIcon(file.extension);
-                
-                fileItem.innerHTML = `
-                    <div class="file-icon">
-                        <i class="fas fa-${iconName}"></i>
-                    </div>
-                    <div class="file-name">${file.name}</div>
-                    <div class="folder-path">${file.path.split('/').slice(0, -1).join('/') || '/'}</div>
-                `;
-                
-                fileItem.addEventListener('click', async () => {
-                    if (file.kind === 'directory') {
-                        updateStatus(`Opening directory: ${file.name}`);
-                        directoryHandle = file.handle;
-                        await loadFolderContents();
-                    } else {
+            const clamped = Math.max(0, Math.min(100, percent));
+            panel.classList.remove('hidden');
+            document.getElementById('progressTitle').textContent = title;
+            document.getElementById('progressPercent').textContent = `${Math.round(clamped)}%`;
+            document.getElementById('progressFill').style.width = `${clamped}%`;
+            document.getElementById('progressDetail').textContent = detail;
+            document.getElementById('progressCount').textContent = countText;
+        }
+
+        function updateSevenDayStatusLabel() {
+            const el = document.getElementById('sevenDayScheduleStatus');
+            const raw = localStorage.getItem(SEVEN_DAY_SCAN_KEY);
+            const lastScan = raw ? Number(raw) : 0;
+            if (!lastScan) {
+                el.textContent = '7-day auto-rescan: not yet recorded';
+                return;
+            }
+            const nextScan = lastScan + SEVEN_DAYS_MS;
+            const lastStr = new Date(lastScan).toLocaleDateString();
+            const nextStr = new Date(nextScan).toLocaleDateString();
+            el.textContent = `7-day scan: last ${lastStr} · next ${nextStr}`;
+        }
+
+        function isSevenDayRescanDue() {
+            const raw = localStorage.getItem(SEVEN_DAY_SCAN_KEY);
+            if (!raw) return true;
+            const lastScan = Number(raw);
+            if (!Number.isFinite(lastScan) || lastScan <= 0) return true;
+            return (Date.now() - lastScan) >= SEVEN_DAYS_MS;
+        }
+
+        function recordSevenDayScanTimestamp() {
+            localStorage.setItem(SEVEN_DAY_SCAN_KEY, String(Date.now()));
+            updateSevenDayStatusLabel();
+        }
+
+        /* ==========================================================================
+           2. INDEXEDDB STORAGE (CHUNKED READS & WRITES)
+           ========================================================================== */
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, DB_VERSION);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(ROOTS_STORE)) {
+                        db.createObjectStore(ROOTS_STORE, { keyPath: 'id' });
+                    }
+                    if (!db.objectStoreNames.contains(ENTRIES_STORE)) {
+                        const store = db.createObjectStore(ENTRIES_STORE, { keyPath: 'key' });
+                        store.createIndex('rootId', 'rootId', { unique: false });
+                        store.createIndex('kind', 'kind', { unique: false });
+                    }
+                    if (!db.objectStoreNames.contains(TAGS_STORE)) {
+                        db.createObjectStore(TAGS_STORE, { keyPath: 'key' });
+                    }
+                    if (!db.objectStoreNames.contains(RECENT_STORE)) {
+                        db.createObjectStore(RECENT_STORE, { keyPath: 'key' });
+                    }
+                };
+                req.onsuccess = (e) => {
+                    state.db = e.target.result;
+                    resolve();
+                };
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function countStoreRecords(storeName) {
+            return new Promise((resolve, reject) => {
+                const tx = state.db.transaction([storeName], 'readonly');
+                const req = tx.objectStore(storeName).count();
+                req.onsuccess = () => resolve(req.result || 0);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function getAllFromStoreChunked(storeName, onChunk = null) {
+            const readStoreChunk = (startAfterKey = null) => new Promise((resolve, reject) => {
+                const tx = state.db.transaction([storeName], 'readonly');
+                const store = tx.objectStore(storeName);
+                const range = startAfterKey !== null ? IDBKeyRange.lowerBound(startAfterKey, true) : null;
+                const cursorReq = store.openCursor(range);
+                const chunk = [];
+                let lastKey = null;
+
+                cursorReq.onsuccess = (e) => {
+                    const cursor = e.target.result;
+                    if (!cursor) {
+                        resolve({ chunk, lastKey, hasMore: false });
+                        return;
+                    }
+
+                    chunk.push(cursor.value);
+                    lastKey = cursor.primaryKey;
+
+                    if (chunk.length >= IDB_READ_CHUNK_SIZE) {
+                        resolve({ chunk, lastKey, hasMore: true });
+                        return;
+                    }
+
+                    cursor.continue();
+                };
+
+                cursorReq.onerror = (e) => reject(e.target.error);
+                tx.onabort = () => reject(tx.error || new Error(`Transaction aborted on ${storeName}`));
+            });
+
+            const allItems = [];
+            let lastKey = null;
+            let hasMore = true;
+
+            while (hasMore) {
+                const result = await readStoreChunk(lastKey);
+                allItems.push(...result.chunk);
+                lastKey = result.lastKey;
+                hasMore = result.hasMore;
+
+                if (onChunk && result.chunk.length > 0) {
+                    onChunk(allItems.length, result.chunk);
+                }
+
+                if (hasMore) {
+                    await yieldToEventLoop();
+                }
+            }
+
+            return allItems;
+        }
+
+        function putRootRecord(rootObj) {
+            return new Promise((resolve, reject) => {
+                const tx = state.db.transaction([ROOTS_STORE], 'readwrite');
+                tx.objectStore(ROOTS_STORE).put(rootObj);
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function deleteExistingEntriesForRoot(rootId) {
+            return new Promise((resolve, reject) => {
+                const tx = state.db.transaction([ENTRIES_STORE], 'readwrite');
+                const store = tx.objectStore(ENTRIES_STORE);
+                const index = store.index('rootId');
+                const cursorReq = index.openCursor(IDBKeyRange.only(rootId));
+
+                cursorReq.onsuccess = (e) => {
+                    const cursor = e.target.result;
+                    if (cursor) {
+                        cursor.delete();
+                        cursor.continue();
+                    }
+                };
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function writeEntryChunk(chunkEntries) {
+            return new Promise((resolve, reject) => {
+                const tx = state.db.transaction([ENTRIES_STORE], 'readwrite');
+                const store = tx.objectStore(ENTRIES_STORE);
+                for (const entry of chunkEntries) {
+                    store.put(entry);
+                }
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function saveEntriesInChunks(rootId, entries, onProgress) {
+            await deleteExistingEntriesForRoot(rootId);
+            const total = entries.length;
+            for (let i = 0; i < total; i += IDB_WRITE_CHUNK_SIZE) {
+                const slice = entries.slice(i, i + IDB_WRITE_CHUNK_SIZE);
+                await writeEntryChunk(slice);
+                const done = Math.min(total, i + slice.length);
+                if (onProgress) onProgress(done, total);
+                await yieldToEventLoop();
+            }
+        }
+
+        function saveItemTagsToDB(key, tags) {
+            return new Promise((resolve, reject) => {
+                const tx = state.db.transaction([TAGS_STORE], 'readwrite');
+                const store = tx.objectStore(TAGS_STORE);
+                if (!tags || tags.length === 0) {
+                    store.delete(key);
+                } else {
+                    store.put({ key, tags });
+                }
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function recordRecentFile(entry) {
+            if (!entry || entry.kind !== 'file') return;
+            const record = {
+                key: entry.key,
+                rootId: entry.rootId,
+                name: entry.name,
+                path: entry.path,
+                rootName: entry.rootName,
+                openedAt: Date.now()
+            };
+
+            const merged = [record, ...state.recentFiles.filter(item => item.key !== entry.key)]
+                .sort((a, b) => (b.openedAt || 0) - (a.openedAt || 0))
+                .slice(0, MAX_RECENT_FILES);
+
+            state.recentFiles = merged;
+
+            await new Promise((resolve, reject) => {
+                const tx = state.db.transaction([RECENT_STORE], 'readwrite');
+                const store = tx.objectStore(RECENT_STORE);
+                store.clear();
+                for (const item of merged) {
+                    store.put(item);
+                }
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+
+            renderRecentFiles();
+        }
+
+        function deleteRootAndEntries(rootId) {
+            return new Promise((resolve, reject) => {
+                const tx = state.db.transaction([ROOTS_STORE, ENTRIES_STORE], 'readwrite');
+                tx.objectStore(ROOTS_STORE).delete(rootId);
+                const entryStore = tx.objectStore(ENTRIES_STORE);
+                const index = entryStore.index('rootId');
+                const cursorReq = index.openCursor(IDBKeyRange.only(rootId));
+                cursorReq.onsuccess = (e) => {
+                    const cursor = e.target.result;
+                    if (cursor) {
+                        cursor.delete();
+                        cursor.continue();
+                    }
+                };
+                tx.oncomplete = () => resolve();
+                tx.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        /* ==========================================================================
+           3. TOPMOST ROOT PERMISSION, HANDLE QUICK CHECK & CHUNKED SCANNING
+           ========================================================================== */
+        async function ensureTopMostRootPermission(rootId) {
+            const rootRecord = state.roots.find(r => r.id === rootId);
+            if (!rootRecord || !rootRecord.handle) {
+                throw new Error('Topmost root directory handle not found in IndexedDB.');
+            }
+            const rootHandle = rootRecord.handle;
+            let perm = await rootHandle.queryPermission({ mode: 'read' });
+            if (perm !== 'granted') {
+                perm = await rootHandle.requestPermission({ mode: 'read' });
+            }
+            if (perm !== 'granted') {
+                throw new Error(`Permission denied for root folder "${rootRecord.name}".`);
+            }
+            rootRecord.lastAccessed = Date.now();
+            await putRootRecord(rootRecord);
+            return rootRecord;
+        }
+
+        async function resolveHandleFromTopMostRoot(entry) {
+            const rootRecord = await ensureTopMostRootPermission(entry.rootId);
+            const parts = (entry.path || '').split('/').filter(Boolean);
+            let currentDir = rootRecord.handle;
+            for (let i = 0; i < parts.length; i++) {
+                const isLast = i === parts.length - 1;
+                if (isLast && entry.kind === 'file') {
+                    return await currentDir.getFileHandle(parts[i]);
+                }
+                currentDir = await currentDir.getDirectoryHandle(parts[i]);
+            }
+            return currentDir;
+        }
+
+        // Quick check on loaded root handles (permission state + basic handle presence, no directory walk).
+        async function quickCheckLoadedHandles(rootsList) {
+            const total = rootsList.length;
+            if (total === 0) return;
+
+            for (let i = 0; i < total; i++) {
+                const root = rootsList[i];
+                let statusText = 'missing';
+                if (root && root.handle) {
+                    try {
+                        statusText = await root.handle.queryPermission({ mode: 'read' });
+                    } catch {
+                        statusText = 'unavailable';
+                    }
+                }
+                const pct = ((i + 1) / total) * 100;
+                setProgress(
+                    true,
+                    'Loading handles...',
+                    pct,
+                    `Quick-checked handle "${root.name || root.id}" (${statusText})...`,
+                    `${i + 1} / ${total}`
+                );
+                await yieldToEventLoop();
+            }
+        }
+
+        async function scanDirectoryTreeChunked(rootHandle, rootId, rootName, onScanProgress) {
+            const collected = [];
+            const queue = [{ handle: rootHandle, relPath: '' }];
+            let processedSinceYield = 0;
+
+            while (queue.length > 0) {
+                const current = queue.shift();
+                for await (const entry of current.handle.values()) {
+                    const relPath = current.relPath ? `${current.relPath}/${entry.name}` : entry.name;
+                    const parentPath = current.relPath;
+
+                    if (entry.kind === 'directory') {
+                        collected.push({
+                            key: `${rootId}::${relPath}`,
+                            rootId,
+                            rootName,
+                            name: entry.name,
+                            path: relPath,
+                            parentPath,
+                            kind: 'directory',
+                            extension: 'folder',
+                            handle: entry
+                        });
+                        queue.push({ handle: entry, relPath });
+                    } else if (entry.kind === 'file') {
+                        const ext = entry.name.includes('.') ? entry.name.split('.').pop().toLowerCase() : '';
+                        collected.push({
+                            key: `${rootId}::${relPath}`,
+                            rootId,
+                            rootName,
+                            name: entry.name,
+                            path: relPath,
+                            parentPath,
+                            kind: 'file',
+                            extension: ext,
+                            handle: entry
+                        });
+                    }
+
+                    processedSinceYield++;
+                    if (processedSinceYield >= SCAN_CHUNK_SIZE) {
+                        processedSinceYield = 0;
+                        if (onScanProgress) {
+                            onScanProgress(collected.length);
+                        }
+                        await yieldToEventLoop();
+                    }
+                }
+            }
+
+            if (onScanProgress) {
+                onScanProgress(collected.length);
+            }
+            return collected;
+        }
+
+        function setControlsDisabled(disabled) {
+            state.isBusy = disabled;
+            document.getElementById('selectFolderBtn').disabled = disabled;
+            document.getElementById('refreshBtn').disabled = disabled || !state.activeRootId;
+        }
+
+        async function mountNewRootFolder() {
+            if (state.isBusy) return;
+            if (!window.showDirectoryPicker) {
+                showToast('Your browser does not support the File System Access API (use Chrome, Edge, or Brave).', true);
+                return;
+            }
+
+            try {
+                const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+
+                let existingRoot = null;
+                for (const r of state.roots) {
+                    if (r.handle && typeof r.handle.isSameEntry === 'function') {
                         try {
-                            updateStatus(`Opening file: ${file.name}`);
-                            const fileHandle = await directoryHandle.getFileHandle(file.name);
-                            const fileData = await fileHandle.getFile();
-                            
-                            // Create object URL and open in new tab
-                            const url = URL.createObjectURL(fileData);
-                            window.open(url, '_blank');
-                            
-                            showNotification(`Opened file: ${file.name}`);
-                        } catch (error) {
-                            console.error('Error opening file:', error);
-                            showNotification(`Error opening file: ${file.name}`);
+                            if (await r.handle.isSameEntry(dirHandle)) {
+                                existingRoot = r;
+                                break;
+                            }
+                        } catch {
+                            // Ignore stale handle comparison errors
                         }
                     }
-                });
-                
-                fileList.appendChild(fileItem);
-            });
-        }
-        
-        // Load folder contents
-        async function loadFolderContents() {
-            if (!directoryHandle) return;
-            
-            try {
-                updateStatus(`Scanning directory: ${directoryHandle.name}...`);
-                refreshBtn.disabled = true;
-                
-                const files = await processDirectory(directoryHandle);
-                await saveFilesToDB(files);
-                displayFiles(files);
-                
-                fileCountEl.textContent = `${files.length} files`;
-                showNotification(`Loaded ${files.length} files from ${directoryHandle.name}`);
-                refreshBtn.disabled = false;
-                updateStatus(`Loaded: ${directoryHandle.name}`);
-                
-                // Save to recent folders
-                await saveRecentFolder(directoryHandle);
-                await displayRecentFolders();
-            } catch (error) {
-                console.error('Error loading folder:', error);
-                showNotification('Error loading folder contents');
-                updateStatus('Error loading folder');
+                }
+
+                const rootId = existingRoot ? existingRoot.id : `root_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+                const rootRecord = {
+                    id: rootId,
+                    name: dirHandle.name,
+                    handle: dirHandle,
+                    lastAccessed: Date.now(),
+                    itemCount: existingRoot ? existingRoot.itemCount : 0
+                };
+
+                await putRootRecord(rootRecord);
+                await refreshStoreCache(false);
+                await scanAndIndexRoot(rootId, true, true);
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    showToast(`Mount failed: ${err.message}`, true);
+                }
             }
         }
-        
-        // Initialize application
-        async function initApp() {
-            await initDB();
-            await displayRecentFolders();
-            
-            // Event listeners
-            selectFolderBtn.addEventListener('click', async () => {
-                try {
-                    // Request directory access
-                    directoryHandle = await window.showDirectoryPicker();
-                    await loadFolderContents();
-                } catch (error) {
-                    if (error.name !== 'AbortError') {
-                        console.error('Directory selection error:', error);
-                        showNotification('Folder selection canceled');
+
+        async function scanAndIndexRoot(rootId, navigateToRoot = false, markSevenDayTimestamp = false) {
+            if (state.isBusy) return;
+            setControlsDisabled(true);
+
+            try {
+                const rootRecord = await ensureTopMostRootPermission(rootId);
+                const previousCount = Math.max(rootRecord.itemCount || 0, 1);
+                setProgress(
+                    true,
+                    `Indexing "${rootRecord.name}"...`,
+                    0,
+                    'Scanning directory tree...',
+                    `0 / ${previousCount.toLocaleString()}`
+                );
+
+                const entries = await scanDirectoryTreeChunked(
+                    rootRecord.handle,
+                    rootId,
+                    rootRecord.name,
+                    (foundCount) => {
+                        const lotTotal = Math.max(previousCount, foundCount);
+                        const pct = Math.min(60, (foundCount / lotTotal) * 60);
+                        setProgress(
+                            true,
+                            `Indexing "${rootRecord.name}"...`,
+                            pct,
+                            'Scanning directory handles...',
+                            `${foundCount.toLocaleString()} / ${lotTotal.toLocaleString()}`
+                        );
+                    }
+                );
+
+                const totalLot = Math.max(entries.length, 1);
+                setProgress(
+                    true,
+                    `Indexing "${rootRecord.name}"...`,
+                    60,
+                    'Persisting total handle lot...',
+                    `0 / ${totalLot.toLocaleString()}`
+                );
+
+                await saveEntriesInChunks(rootId, entries, (done, total) => {
+                    const pct = 60 + (total > 0 ? (done / total) * 40 : 40);
+                    setProgress(
+                        true,
+                        `Indexing "${rootRecord.name}"...`,
+                        pct,
+                        'Persisting total handle lot...',
+                        `${done.toLocaleString()} / ${total.toLocaleString()}`
+                    );
+                });
+
+                rootRecord.itemCount = entries.length;
+                rootRecord.lastAccessed = Date.now();
+                await putRootRecord(rootRecord);
+
+                if (markSevenDayTimestamp) {
+                    recordSevenDayScanTimestamp();
+                }
+
+                await refreshStoreCache(true);
+
+                if (navigateToRoot) {
+                    navigateToLocation(rootId, '', true);
+                } else {
+                    renderWorkspace();
+                }
+
+                setProgress(false);
+                showToast(`Indexed ${entries.length.toLocaleString()} handles in "${rootRecord.name}".`);
+            } catch (err) {
+                setProgress(false);
+                showToast(err.message, true);
+            } finally {
+                setControlsDisabled(false);
+            }
+        }
+
+        async function runScheduledSevenDayRescanIfDue() {
+            if (!isSevenDayRescanDue()) {
+                updateSevenDayStatusLabel();
+                return;
+            }
+            if (state.roots.length === 0) {
+                recordSevenDayScanTimestamp();
+                return;
+            }
+
+            const authorizedRoots = [];
+            for (const r of state.roots) {
+                if (r.handle) {
+                    try {
+                        const perm = await r.handle.queryPermission({ mode: 'read' });
+                        if (perm === 'granted') {
+                            authorizedRoots.push(r);
+                        }
+                    } catch {
+                        // Ignore
                     }
                 }
-            });
-            
-            refreshBtn.addEventListener('click', async () => {
-                if (directoryHandle) {
-                    await loadFolderContents();
-                }
-            });
-            
-            // Load files on startup if we have directoryHandle permission
+            }
+
+            if (authorizedRoots.length === 0) {
+                updateSevenDayStatusLabel();
+                return;
+            }
+
+            setControlsDisabled(true);
             try {
-                const handles = await navigator.storage.getDirectory();
-                if (handles) {
-                    directoryHandle = handles;
-                    await loadFolderContents();
+                for (let idx = 0; idx < authorizedRoots.length; idx++) {
+                    const r = authorizedRoots[idx];
+                    const basePct = (idx / authorizedRoots.length) * 100;
+                    setProgress(
+                        true,
+                        `7-Day Scheduled Rescan (${idx + 1}/${authorizedRoots.length}: ${r.name})...`,
+                        basePct,
+                        'Refreshing directory handles for 7-day cycle...',
+                        `${idx + 1} / ${authorizedRoots.length}`
+                    );
+                    const entries = await scanDirectoryTreeChunked(r.handle, r.id, r.name, null);
+                    await saveEntriesInChunks(r.id, entries, null);
+                    r.itemCount = entries.length;
+                    r.lastAccessed = Date.now();
+                    await putRootRecord(r);
+                    await yieldToEventLoop();
                 }
-            } catch (error) {
-                console.log('No persistent directory handle on startup');
+
+                recordSevenDayScanTimestamp();
+                await refreshStoreCache(true);
+                renderWorkspace();
+                setProgress(false);
+                showToast('Completed 7-day scheduled directory rescan.');
+            } catch (err) {
+                setProgress(false);
+                showToast(`7-day rescan interrupted: ${err.message}`, true);
+            } finally {
+                setControlsDisabled(false);
             }
         }
-        
-        // Start the application
-        initApp();
+
+        async function refreshStoreCache(showLoadProgress = false) {
+            const rootsList = await getAllFromStoreChunked(ROOTS_STORE);
+            rootsList.sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0));
+            state.roots = rootsList;
+
+            if (showLoadProgress && rootsList.length > 0) {
+                await quickCheckLoadedHandles(rootsList);
+            }
+
+            const totalExpected = showLoadProgress ? await countStoreRecords(ENTRIES_STORE) : 0;
+            if (showLoadProgress && totalExpected > 0) {
+                setProgress(
+                    true,
+                    'Loading handles...',
+                    0,
+                    'Loading total handle lot...',
+                    `0 / ${totalExpected.toLocaleString()}`
+                );
+            }
+
+            const tagRecords = await getAllFromStoreChunked(TAGS_STORE);
+            state.tagsByKey = new Map(tagRecords.map(rec => [rec.key, Array.isArray(rec.tags) ? rec.tags : []]));
+
+            const recentRecords = await getAllFromStoreChunked(RECENT_STORE);
+            state.recentFiles = recentRecords
+                .sort((a, b) => (b.openedAt || 0) - (a.openedAt || 0))
+                .slice(0, MAX_RECENT_FILES);
+
+            state.allEntries = await getAllFromStoreChunked(ENTRIES_STORE, (loadedCount) => {
+                if (showLoadProgress && totalExpected > 0) {
+                    const pct = (loadedCount / totalExpected) * 100;
+                    setProgress(
+                        true,
+                        'Loading handles...',
+                        pct,
+                        'Loading total handle lot...',
+                        `${loadedCount.toLocaleString()} / ${totalExpected.toLocaleString()}`
+                    );
+                }
+            });
+
+            state.entryByKey = new Map(state.allEntries.map(e => [e.key, e]));
+
+            rebuildTagFilterOptions();
+            await renderSidebar();
+            if (showLoadProgress) {
+                setProgress(false);
+            }
+        }
+
+        function rebuildTagFilterOptions() {
+            const select = document.getElementById('tagFilterSelect');
+            const prevValue = select.value;
+            const uniqueTags = new Set();
+
+            for (const tags of state.tagsByKey.values()) {
+                for (const t of tags) uniqueTags.add(t);
+            }
+
+            const sortedTags = Array.from(uniqueTags).sort((a, b) => a.localeCompare(b));
+            select.innerHTML = `
+                <option value="__all__">All Tags</option>
+                <option value="__untagged__">Untagged Items</option>
+                ${sortedTags.map(tag => `<option value="${escapeHtml(tag)}">#${escapeHtml(tag)}</option>`).join('')}
+            `;
+
+            if (Array.from(select.options).some(opt => opt.value === prevValue)) {
+                select.value = prevValue;
+            } else {
+                select.value = '__all__';
+            }
+        }
+
+        /* ==========================================================================
+           4. FOLDER TRAVERSAL & NAVIGATION CONTROLS
+           ========================================================================== */
+        async function navigateToLocation(rootId, targetPath, pushHistory = true) {
+            try {
+                await ensureTopMostRootPermission(rootId);
+
+                if (pushHistory && state.activeRootId !== null && (state.activeRootId !== rootId || state.currentPath !== targetPath)) {
+                    state.navHistory.push({
+                        rootId: state.activeRootId,
+                        path: state.currentPath
+                    });
+                }
+
+                state.activeRootId = rootId;
+                state.currentPath = targetPath;
+                document.getElementById('refreshBtn').disabled = state.isBusy || false;
+
+                await renderSidebar();
+                renderWorkspace();
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        }
+
+        function navigateBack() {
+            if (state.navHistory.length === 0) return;
+            const prev = state.navHistory.pop();
+            navigateToLocation(prev.rootId, prev.path, false);
+        }
+
+        function navigateUp() {
+            if (!state.activeRootId || !state.currentPath) return;
+            const segments = state.currentPath.split('/').filter(Boolean);
+            segments.pop();
+            navigateToLocation(state.activeRootId, segments.join('/'), true);
+        }
+
+        function navigateRoot() {
+            if (!state.activeRootId) return;
+            navigateToLocation(state.activeRootId, '', true);
+        }
+
+        /* ==========================================================================
+           5. RELIABLE NEW-TAB BLOB RENDERING, QUICK PREVIEW & DOWNLOAD
+           ========================================================================== */
+        function inferMimeAndKind(fileObj, entry) {
+            const ext = (entry.extension || '').toLowerCase();
+            const rawMime = (fileObj.type || '').toLowerCase();
+
+            const mimeMap = {
+                html: 'text/html',
+                htm: 'text/html',
+                svg: 'image/svg+xml',
+                pdf: 'application/pdf',
+                png: 'image/png',
+                jpg: 'image/jpeg',
+                jpeg: 'image/jpeg',
+                gif: 'image/gif',
+                webp: 'image/webp',
+                mp4: 'video/mp4',
+                webm: 'video/webm',
+                mp3: 'audio/mpeg',
+                wav: 'audio/wav',
+                json: 'application/json',
+                csv: 'text/csv',
+                xml: 'application/xml',
+                txt: 'text/plain',
+                md: 'text/markdown',
+                log: 'text/plain',
+                js: 'text/javascript',
+                mjs: 'text/javascript',
+                ts: 'text/plain',
+                css: 'text/css',
+                py: 'text/plain',
+                go: 'text/plain',
+                rs: 'text/plain',
+                sh: 'text/plain',
+                sql: 'text/plain',
+                yaml: 'text/plain',
+                yml: 'text/plain',
+                r: 'text/plain',
+                lean: 'text/plain'
+            };
+
+            const effectiveMime = (rawMime && rawMime !== 'application/octet-stream')
+                ? rawMime
+                : (mimeMap[ext] || rawMime || 'application/octet-stream');
+
+            const isInlineText =
+                effectiveMime.startsWith('text/') ||
+                effectiveMime === 'application/json' ||
+                effectiveMime === 'application/xml' ||
+                ['txt', 'md', 'log', 'csv', 'json', 'xml', 'js', 'mjs', 'ts', 'css', 'py', 'go', 'rs', 'sh', 'sql', 'yaml', 'yml', 'r', 'lean', 'ini', 'toml', 'env'].includes(ext);
+
+            return { effectiveMime, isInlineText, ext };
+        }
+
+        async function buildRenderableBlobForNewTab(fileObj, entry) {
+            const { effectiveMime, isInlineText } = inferMimeAndKind(fileObj, entry);
+
+            if (isInlineText) {
+                const rawText = await fileObj.text();
+                const htmlDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>${escapeHtml(entry.name)}</title>
+<style>
+  body { margin: 0; padding: 20px; background: #0f141a; color: #e6edf3; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 14px; line-height: 1.55; }
+  pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
+</style>
+</head>
+<body><pre>${escapeHtml(rawText)}</pre></body>
+</html>`;
+                return new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+            }
+
+            if (fileObj.type !== effectiveMime && effectiveMime !== 'application/octet-stream') {
+                return new Blob([fileObj], { type: effectiveMime });
+            }
+            return fileObj;
+        }
+
+        async function openFileEntryInNewTab(entry) {
+            try {
+                const fileHandle = await resolveHandleFromTopMostRoot(entry);
+                const fileObj = await fileHandle.getFile();
+                const renderBlob = await buildRenderableBlobForNewTab(fileObj, entry);
+                const blobUrl = URL.createObjectURL(renderBlob);
+                const win = window.open(blobUrl, '_blank');
+                await recordRecentFile(entry);
+                if (!win) {
+                    showToast('Pop-up blocked — allow pop-ups or use Quick Preview.', true);
+                } else {
+                    showToast(`Opened "${entry.name}" in new tab.`);
+                }
+            } catch (err) {
+                showToast(`Cannot open "${entry.name}": ${err.message}`, true);
+            }
+        }
+
+        async function openQuickPreviewModal(entry) {
+            try {
+                const fileHandle = await resolveHandleFromTopMostRoot(entry);
+                const fileObj = await fileHandle.getFile();
+                const { effectiveMime, isInlineText } = inferMimeAndKind(fileObj, entry);
+
+                if (state.activePreviewUrl) {
+                    URL.revokeObjectURL(state.activePreviewUrl);
+                    state.activePreviewUrl = null;
+                }
+
+                const overlay = document.getElementById('previewOverlay');
+                const stage = document.getElementById('previewStage');
+                document.getElementById('previewTitle').textContent = `${entry.name} (${formatBytes(fileObj.size)})`;
+                stage.innerHTML = '';
+
+                const typedBlob = effectiveMime !== 'application/octet-stream'
+                    ? new Blob([fileObj], { type: effectiveMime })
+                    : fileObj;
+                const url = URL.createObjectURL(typedBlob);
+                state.activePreviewUrl = url;
+
+                document.getElementById('previewOpenTabBtn').onclick = () => openFileEntryInNewTab(entry);
+
+                if (effectiveMime.startsWith('image/')) {
+                    const img = document.createElement('img');
+                    img.src = url;
+                    img.alt = entry.name;
+                    stage.appendChild(img);
+                } else if (effectiveMime.startsWith('video/')) {
+                    const vid = document.createElement('video');
+                    vid.src = url;
+                    vid.controls = true;
+                    stage.appendChild(vid);
+                } else if (effectiveMime.startsWith('audio/')) {
+                    const aud = document.createElement('audio');
+                    aud.src = url;
+                    aud.controls = true;
+                    stage.appendChild(aud);
+                } else if (effectiveMime === 'application/pdf') {
+                    const iframe = document.createElement('iframe');
+                    iframe.src = url;
+                    stage.appendChild(iframe);
+                } else if (isInlineText) {
+                    const text = await fileObj.text();
+                    const pre = document.createElement('pre');
+                    pre.textContent = text;
+                    stage.appendChild(pre);
+                } else {
+                    stage.innerHTML = `<div class="empty-state"><strong>Inline preview unavailable for ${escapeHtml(effectiveMime)}</strong><span>Click "Open in New Tab" above to let your browser handle this file.</span></div>`;
+                }
+
+                await recordRecentFile(entry);
+                overlay.classList.remove('hidden');
+            } catch (err) {
+                showToast(`Preview error: ${err.message}`, true);
+            }
+        }
+
+        async function downloadFileEntry(entry) {
+            try {
+                const fileHandle = await resolveHandleFromTopMostRoot(entry);
+                const fileObj = await fileHandle.getFile();
+                const url = URL.createObjectURL(fileObj);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = entry.name;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                }, 150);
+                await recordRecentFile(entry);
+            } catch (err) {
+                showToast(`Download failed: ${err.message}`, true);
+            }
+        }
+
+        /* ==========================================================================
+           6. TAG EDITOR MODAL
+           ========================================================================== */
+        function openTagEditorForEntry(entry) {
+            state.tagEditingEntry = entry;
+            state.tagDraftList = [...(state.tagsByKey.get(entry.key) || [])];
+            document.getElementById('tagModalSubtitle').textContent = `Tags for "${entry.name}" (${entry.kind === 'directory' ? 'Folder' : 'File'})`;
+            document.getElementById('newTagInput').value = '';
+            renderTagModalChips();
+            document.getElementById('tagModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('newTagInput').focus(), 20);
+        }
+
+        function renderTagModalChips() {
+            const container = document.getElementById('tagModalChips');
+            if (state.tagDraftList.length === 0) {
+                container.innerHTML = '<span style="font-size:0.78rem; color:var(--text-muted);">No tags assigned yet.</span>';
+                return;
+            }
+            container.innerHTML = state.tagDraftList.map((tag, idx) => `
+                <span class="removable-tag">
+                    #${escapeHtml(tag)}
+                    <button type="button" data-tag-idx="${idx}" aria-label="Remove tag ${escapeHtml(tag)}">&times;</button>
+                </span>
+            `).join('');
+
+            container.querySelectorAll('button[data-tag-idx]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.dataset.tagIdx);
+                    state.tagDraftList.splice(idx, 1);
+                    renderTagModalChips();
+                });
+            });
+        }
+
+        function addTagToDraft() {
+            const input = document.getElementById('newTagInput');
+            const rawParts = input.value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+            for (const part of rawParts) {
+                if (!state.tagDraftList.includes(part)) {
+                    state.tagDraftList.push(part);
+                }
+            }
+            input.value = '';
+            renderTagModalChips();
+        }
+
+        async function saveTagDraft() {
+            if (!state.tagEditingEntry) return;
+            const entry = state.tagEditingEntry;
+            const cleaned = [...state.tagDraftList];
+
+            await saveItemTagsToDB(entry.key, cleaned);
+            if (cleaned.length === 0) {
+                state.tagsByKey.delete(entry.key);
+            } else {
+                state.tagsByKey.set(entry.key, cleaned);
+            }
+
+            document.getElementById('tagModal').classList.add('hidden');
+            state.tagEditingEntry = null;
+            state.tagDraftList = [];
+
+            rebuildTagFilterOptions();
+            renderWorkspace();
+            showToast(`Updated tags for "${entry.name}".`);
+        }
+
+        /* ==========================================================================
+           7. SVG FILE & FOLDER ICON GENERATOR
+           ========================================================================== */
+        function getEntrySvgIcon(entry) {
+            if (entry.kind === 'directory') {
+                return `
+                    <svg width="42" height="42" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M6 12C6 9.79086 7.79086 8 10 8H19L23 13H38C40.2091 13 42 14.7909 42 17V36C42 38.2091 40.2091 40 38 40H10C7.79086 40 6 38.2091 6 36V12Z" fill="var(--accent-cyan)" stroke="var(--text-primary)" stroke-width="2"/>
+                        <path d="M6 18H42V36C42 38.2091 40.2091 40 38 40H10C7.79086 40 6 38.2091 6 36V18Z" fill="var(--accent-beige)" fill-opacity="0.28"/>
+                    </svg>
+                `;
+            }
+
+            const ext = (entry.extension || 'FILE').toUpperCase().slice(0, 4);
+            const codeExts = ['JS', 'TS', 'HTML', 'CSS', 'JSON', 'PY', 'GO', 'RS', 'SH', 'SQL', 'LEAN'];
+            const mediaExts = ['PNG', 'JPG', 'JPEG', 'GIF', 'SVG', 'WEBP', 'MP4', 'MP3', 'WAV'];
+            const badgeColor = codeExts.includes(ext) ? '#0ea5e9' : mediaExts.includes(ext) ? '#d97706' : '#475569';
+
+            return `
+                <svg width="42" height="42" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M11 6H29L37 14V40C37 41.1046 36.1046 42 35 42H11C9.89543 42 9 41.1046 9 40V8C9 6.89543 9.89543 6 11 6Z" fill="var(--bg-surface)" stroke="var(--text-primary)" stroke-width="2"/>
+                    <path d="M29 6V14H37" stroke="var(--text-primary)" stroke-width="2"/>
+                    <rect x="12" y="25" width="22" height="11" rx="2.5" fill="${badgeColor}"/>
+                    <text x="23" y="33" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="800" font-family="sans-serif">${escapeHtml(ext)}</text>
+                </svg>
+            `;
+        }
+
+        /* ==========================================================================
+           8. UI RENDERING (SIDEBAR, TOP 5 RECENT FILES, BREADCRUMBS, GRID & TABLE)
+           ========================================================================== */
+        async function renderSidebar() {
+            const rootListEl = document.getElementById('rootFoldersList');
+            document.getElementById('rootCountBadge').textContent = String(state.roots.length);
+
+            if (state.roots.length === 0) {
+                rootListEl.innerHTML = '<div class="empty-state" style="padding:16px 8px;">No folders mounted yet. Click "+ Mount Folder" above.</div>';
+            } else {
+                const cards = await Promise.all(state.roots.map(async (root) => {
+                    let perm = 'prompt';
+                    try {
+                        if (root.handle) {
+                            perm = await root.handle.queryPermission({ mode: 'read' });
+                        }
+                    } catch {
+                        perm = 'prompt';
+                    }
+                    const isActive = root.id === state.activeRootId;
+                    const badgeHtml = perm === 'granted'
+                        ? '<span class="perm-badge perm-granted">Authorized</span>'
+                        : '<span class="perm-badge perm-prompt">Click to Grant</span>';
+
+                    return `
+                        <div class="root-card ${isActive ? 'active' : ''}" data-root-id="${escapeHtml(root.id)}">
+                            <div class="root-card-top">
+                                <span class="root-card-title" title="${escapeHtml(root.name)}">&#128193; ${escapeHtml(root.name)}</span>
+                                <button type="button" class="btn btn-danger remove-root-btn" data-remove-id="${escapeHtml(root.id)}" title="Remove root handle from IndexedDB">Unlink</button>
+                            </div>
+                            <div class="root-card-meta">
+                                <span>${(root.itemCount || 0).toLocaleString()} handles</span>
+                                ${badgeHtml}
+                            </div>
+                        </div>
+                    `;
+                }));
+                rootListEl.innerHTML = cards.join('');
+
+                rootListEl.querySelectorAll('.root-card').forEach(card => {
+                    card.addEventListener('click', () => {
+                        navigateToLocation(card.dataset.rootId, '', true);
+                    });
+                });
+                rootListEl.querySelectorAll('.remove-root-btn').forEach(btn => {
+                    btn.addEventListener('click', async (e) => {
+                        e.stopPropagation();
+                        const id = btn.dataset.removeId;
+                        await deleteRootAndEntries(id);
+                        if (state.activeRootId === id) {
+                            state.activeRootId = null;
+                            state.currentPath = '';
+                            state.navHistory = [];
+                            document.getElementById('refreshBtn').disabled = true;
+                        }
+                        await refreshStoreCache(false);
+                        renderWorkspace();
+                        showToast('Removed root directory handle from IndexedDB.');
+                    });
+                });
+            }
+
+            renderRecentFiles();
+        }
+
+        function renderRecentFiles() {
+            const container = document.getElementById('recentFilesList');
+            const topFive = state.recentFiles.slice(0, MAX_RECENT_FILES);
+            document.getElementById('recentFilesCountBadge').textContent = `${topFive.length} / ${MAX_RECENT_FILES}`;
+
+            if (topFive.length === 0) {
+                container.innerHTML = '<div class="empty-state" style="padding:18px 8px;">Recently opened files (up to 5) appear here.</div>';
+                return;
+            }
+
+            container.innerHTML = topFive.map((item, idx) => `
+                <div class="recent-file-item" data-recent-idx="${idx}" title="${escapeHtml(item.rootName)}/${escapeHtml(item.path)}">
+                    <strong>&#128196; ${escapeHtml(item.name)}</strong>
+                    <span class="recent-file-sub">${escapeHtml(item.rootName)} / ${escapeHtml(item.path)}</span>
+                </div>
+            `).join('');
+
+            container.querySelectorAll('.recent-file-item').forEach(el => {
+                el.addEventListener('click', async () => {
+                    const rec = topFive[Number(el.dataset.recentIdx)];
+                    if (!rec) return;
+                    const entry = state.entryByKey.get(rec.key) || {
+                        key: rec.key,
+                        rootId: rec.rootId,
+                        rootName: rec.rootName,
+                        name: rec.name,
+                        path: rec.path,
+                        kind: 'file',
+                        extension: rec.name.includes('.') ? rec.name.split('.').pop().toLowerCase() : '',
+                        handle: null
+                    };
+                    await openFileEntryInNewTab(entry);
+                });
+            });
+        }
+
+        function renderBreadcrumbs() {
+            const bar = document.getElementById('breadcrumbBar');
+            const activeRoot = state.roots.find(r => r.id === state.activeRootId);
+
+            document.getElementById('navBackBtn').disabled = state.navHistory.length === 0;
+            document.getElementById('navUpBtn').disabled = !activeRoot || !state.currentPath;
+            document.getElementById('navRootBtn').disabled = !activeRoot || !state.currentPath;
+
+            if (!activeRoot) {
+                bar.innerHTML = '<span style="color:var(--text-muted);">No active directory</span>';
+                return;
+            }
+
+            const parts = state.currentPath ? state.currentPath.split('/').filter(Boolean) : [];
+            let html = `<button type="button" class="crumb-btn ${parts.length === 0 ? 'current' : ''}" data-crumb-path="">${escapeHtml(activeRoot.name)}</button>`;
+
+            let accum = '';
+            parts.forEach((seg, idx) => {
+                accum = accum ? `${accum}/${seg}` : seg;
+                const isLast = idx === parts.length - 1;
+                html += `<span class="crumb-sep">/</span>`;
+                html += `<button type="button" class="crumb-btn ${isLast ? 'current' : ''}" data-crumb-path="${escapeHtml(accum)}">${escapeHtml(seg)}</button>`;
+            });
+
+            bar.innerHTML = html;
+            bar.querySelectorAll('.crumb-btn').forEach(btn => {
+                if (!btn.classList.contains('current')) {
+                    btn.addEventListener('click', () => {
+                        navigateToLocation(state.activeRootId, btn.dataset.crumbPath, true);
+                    });
+                }
+            });
+        }
+
+        function renderWorkspace() {
+            renderBreadcrumbs();
+
+            const gridEl = document.getElementById('fileGridContainer');
+            const tbodyEl = document.getElementById('fileDetailsBody');
+
+            const scope = document.getElementById('searchScopeSelect').value;
+            const kindFilter = document.getElementById('kindFilterSelect').value;
+            const tagFilter = document.getElementById('tagFilterSelect').value;
+            const searchTerm = document.getElementById('explorerSearchInput').value.trim().toLowerCase();
+
+            const isSpecificTagSelected = tagFilter !== '__all__' && tagFilter !== '__untagged__';
+
+            let entries = [];
+            if (isSpecificTagSelected) {
+                entries = state.allEntries.filter(e => (state.tagsByKey.get(e.key) || []).includes(tagFilter));
+            } else if (tagFilter === '__untagged__') {
+                entries = state.allEntries.filter(e => (state.tagsByKey.get(e.key) || []).length === 0);
+            } else if (scope === 'global') {
+                entries = [...state.allEntries];
+            } else {
+                if (!state.activeRootId) {
+                    gridEl.innerHTML = `
+                        <div class="empty-state" style="grid-column:1 / -1;">
+                            <strong>No Directory Selected</strong>
+                            <span>Click <strong>+ Mount Folder</strong> in the top bar or select a mounted folder in the sidebar to grant permission and browse.</span>
+                        </div>
+                    `;
+                    tbodyEl.innerHTML = '';
+                    return;
+                }
+                entries = state.allEntries.filter(
+                    e => e.rootId === state.activeRootId && e.parentPath === state.currentPath
+                );
+            }
+
+            if (kindFilter !== 'all') {
+                entries = entries.filter(e => e.kind === kindFilter);
+            }
+
+            if (searchTerm) {
+                entries = entries.filter(e => {
+                    const tagsText = (state.tagsByKey.get(e.key) || []).join(' ').toLowerCase();
+                    return e.name.toLowerCase().includes(searchTerm) ||
+                           e.path.toLowerCase().includes(searchTerm) ||
+                           tagsText.includes(searchTerm);
+                });
+            }
+
+            entries.sort((a, b) => {
+                if (a.kind !== b.kind) return a.kind === 'directory' ? -1 : 1;
+                return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+            });
+
+            if (entries.length === 0) {
+                gridEl.innerHTML = `
+                    <div class="empty-state" style="grid-column:1 / -1;">
+                        <strong>No Matching Items</strong>
+                        <span>No files or folders match the current folder, tag filter, or search query.</span>
+                    </div>
+                `;
+                tbodyEl.innerHTML = '<tr><td colspan="6"><div class="empty-state">No matching items.</div></td></tr>';
+                return;
+            }
+
+            gridEl.innerHTML = entries.map((entry, idx) => {
+                const tags = state.tagsByKey.get(entry.key) || [];
+                const tagsHtml = tags.length > 0
+                    ? `<div class="tag-row">${tags.slice(0, 3).map(t => `<span class="tag-chip">#${escapeHtml(t)}</span>`).join('')}</div>`
+                    : '';
+
+                return `
+                    <div class="file-tile" data-entry-idx="${idx}" title="${escapeHtml(entry.path)}">
+                        <div class="file-tile-icon">${getEntrySvgIcon(entry)}</div>
+                        <div class="file-tile-name">${escapeHtml(entry.name)}</div>
+                        <div class="file-tile-meta">${entry.kind === 'directory' ? 'Folder' : escapeHtml((entry.extension || 'file').toUpperCase())}</div>
+                        ${tagsHtml}
+                    </div>
+                `;
+            }).join('');
+
+            tbodyEl.innerHTML = entries.map((entry, idx) => {
+                const tags = state.tagsByKey.get(entry.key) || [];
+                const tagsCell = tags.length > 0
+                    ? tags.map(t => `<span class="tag-chip">#${escapeHtml(t)}</span>`).join(' ')
+                    : '<span style="color:var(--text-muted); font-size:0.75rem;">—</span>';
+
+                return `
+                    <tr data-entry-idx="${idx}">
+                        <td><strong>${entry.kind === 'directory' ? '&#128193;' : '&#128196;'} ${escapeHtml(entry.name)}</strong></td>
+                        <td>${entry.kind === 'directory' ? 'Folder' : escapeHtml((entry.extension || 'file').toUpperCase())}</td>
+                        <td>${tagsCell}</td>
+                        <td>/${escapeHtml(entry.path)}</td>
+                        <td>${escapeHtml(entry.rootName)}</td>
+                        <td style="display:flex; gap:6px;">
+                            <button type="button" class="btn btn-secondary btn-sm row-tag-btn" data-entry-idx="${idx}">Tags</button>
+                            <button type="button" class="btn btn-secondary btn-sm row-action-btn" data-entry-idx="${idx}">
+                                ${entry.kind === 'directory' ? 'Open' : 'New Tab'}
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const handleActivateEntry = (entry) => {
+                if (entry.kind === 'directory') {
+                    navigateToLocation(entry.rootId, entry.path, true);
+                } else {
+                    openFileEntryInNewTab(entry);
+                }
+            };
+
+            gridEl.querySelectorAll('.file-tile').forEach(tile => {
+                const entry = entries[Number(tile.dataset.entryIdx)];
+                tile.addEventListener('click', () => handleActivateEntry(entry));
+                tile.addEventListener('contextmenu', (e) => showContextMenuForEntry(e, entry));
+            });
+
+            tbodyEl.querySelectorAll('tr[data-entry-idx]').forEach(row => {
+                const entry = entries[Number(row.dataset.entryIdx)];
+                row.addEventListener('click', () => handleActivateEntry(entry));
+                row.addEventListener('contextmenu', (e) => showContextMenuForEntry(e, entry));
+            });
+
+            tbodyEl.querySelectorAll('.row-tag-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openTagEditorForEntry(entries[Number(btn.dataset.entryIdx)]);
+                });
+            });
+
+            tbodyEl.querySelectorAll('.row-action-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    handleActivateEntry(entries[Number(btn.dataset.entryIdx)]);
+                });
+            });
+        }
+
+        /* ==========================================================================
+           9. CUSTOM RIGHT-CLICK CONTEXT MENU
+           ========================================================================== */
+        function showContextMenuForEntry(event, entry) {
+            event.preventDefault();
+            event.stopPropagation();
+            state.contextTarget = entry;
+
+            const menu = document.getElementById('contextMenu');
+            document.getElementById('contextMenuHeader').textContent = entry.name;
+
+            const openTabBtn = document.getElementById('ctxOpenNewTabBtn');
+            const previewBtn = document.getElementById('ctxPreviewBtn');
+            const downloadBtn = document.getElementById('ctxDownloadBtn');
+
+            if (entry.kind === 'directory') {
+                openTabBtn.innerHTML = '<span>Open Folder</span><span>&rarr;</span>';
+                previewBtn.classList.add('hidden');
+                downloadBtn.classList.add('hidden');
+            } else {
+                openTabBtn.innerHTML = '<span>Open in New Tab</span><span>&#8599;</span>';
+                previewBtn.classList.remove('hidden');
+                downloadBtn.classList.remove('hidden');
+            }
+
+            menu.classList.remove('hidden');
+            const menuWidth = 225;
+            const menuHeight = entry.kind === 'directory' ? 155 : 225;
+            const x = Math.min(event.clientX, window.innerWidth - menuWidth - 10);
+            const y = Math.min(event.clientY, window.innerHeight - menuHeight - 10);
+            menu.style.left = `${Math.max(8, x)}px`;
+            menu.style.top = `${Math.max(8, y)}px`;
+        }
+
+        function hideContextMenu() {
+            document.getElementById('contextMenu').classList.add('hidden');
+        }
+
+        /* ==========================================================================
+           10. INITIALIZATION
+           ========================================================================== */
+        window.addEventListener('DOMContentLoaded', async () => {
+            applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+            updateSevenDayStatusLabel();
+
+            document.getElementById('themeToggleBtn').addEventListener('click', () => {
+                const current = document.documentElement.getAttribute('data-theme');
+                applyTheme(current === 'dark' ? 'light' : 'dark');
+            });
+
+            await initDB();
+            await refreshStoreCache(true);
+            await runScheduledSevenDayRescanIfDue();
+
+            document.getElementById('selectFolderBtn').addEventListener('click', mountNewRootFolder);
+            document.getElementById('refreshBtn').addEventListener('click', () => {
+                if (state.activeRootId) {
+                    scanAndIndexRoot(state.activeRootId, false, true);
+                }
+            });
+
+            document.getElementById('navBackBtn').addEventListener('click', navigateBack);
+            document.getElementById('navUpBtn').addEventListener('click', navigateUp);
+            document.getElementById('navRootBtn').addEventListener('click', navigateRoot);
+
+            document.getElementById('viewModeToggleBtn').addEventListener('click', () => {
+                const btn = document.getElementById('viewModeToggleBtn');
+                const gridEl = document.getElementById('fileGridContainer');
+                const tableEl = document.getElementById('fileTableContainer');
+                if (state.viewMode === 'grid') {
+                    state.viewMode = 'table';
+                    btn.textContent = 'View: Details';
+                    gridEl.classList.add('hidden');
+                    tableEl.classList.remove('hidden');
+                } else {
+                    state.viewMode = 'grid';
+                    btn.textContent = 'View: Grid';
+                    tableEl.classList.add('hidden');
+                    gridEl.classList.remove('hidden');
+                }
+            });
+
+            document.getElementById('explorerSearchInput').addEventListener('input', renderWorkspace);
+            document.getElementById('searchScopeSelect').addEventListener('change', renderWorkspace);
+            document.getElementById('kindFilterSelect').addEventListener('change', renderWorkspace);
+            document.getElementById('tagFilterSelect').addEventListener('change', renderWorkspace);
+
+            // Context menu actions
+            document.getElementById('ctxOpenNewTabBtn').addEventListener('click', () => {
+                const entry = state.contextTarget;
+                hideContextMenu();
+                if (!entry) return;
+                if (entry.kind === 'directory') {
+                    navigateToLocation(entry.rootId, entry.path, true);
+                } else {
+                    openFileEntryInNewTab(entry);
+                }
+            });
+
+            document.getElementById('ctxPreviewBtn').addEventListener('click', () => {
+                const entry = state.contextTarget;
+                hideContextMenu();
+                if (entry && entry.kind === 'file') {
+                    openQuickPreviewModal(entry);
+                }
+            });
+
+            document.getElementById('ctxDownloadBtn').addEventListener('click', () => {
+                const entry = state.contextTarget;
+                hideContextMenu();
+                if (entry && entry.kind === 'file') {
+                    downloadFileEntry(entry);
+                }
+            });
+
+            document.getElementById('ctxTagsBtn').addEventListener('click', () => {
+                const entry = state.contextTarget;
+                hideContextMenu();
+                if (entry) {
+                    openTagEditorForEntry(entry);
+                }
+            });
+
+            document.getElementById('ctxCopyPathBtn').addEventListener('click', async () => {
+                const entry = state.contextTarget;
+                hideContextMenu();
+                if (!entry) return;
+                try {
+                    await navigator.clipboard.writeText(`${entry.rootName}/${entry.path}`);
+                    showToast('Copied relative path to clipboard.');
+                } catch {
+                    showToast(`${entry.rootName}/${entry.path}`);
+                }
+            });
+
+            // Tag modal events
+            document.getElementById('addTagBtn').addEventListener('click', addTagToDraft);
+            document.getElementById('newTagInput').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addTagToDraft();
+                }
+            });
+            document.getElementById('cancelTagBtn').addEventListener('click', () => {
+                document.getElementById('tagModal').classList.add('hidden');
+                state.tagEditingEntry = null;
+                state.tagDraftList = [];
+            });
+            document.getElementById('saveTagBtn').addEventListener('click', saveTagDraft);
+
+            document.addEventListener('click', hideContextMenu);
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    hideContextMenu();
+                    document.getElementById('previewOverlay').classList.add('hidden');
+                    document.getElementById('tagModal').classList.add('hidden');
+                }
+            });
+
+            document.getElementById('previewCloseBtn').addEventListener('click', () => {
+                document.getElementById('previewOverlay').classList.add('hidden');
+                document.getElementById('previewStage').innerHTML = '';
+                if (state.activePreviewUrl) {
+                    URL.revokeObjectURL(state.activePreviewUrl);
+                    state.activePreviewUrl = null;
+                }
+            });
+        });
     </script>
 </body>
 </html>
